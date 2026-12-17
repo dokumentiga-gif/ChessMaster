@@ -1,6 +1,17 @@
 package com.dokumentiga.chessmaster.ui
 
 import androidx.activity.compose.BackHandler
+import com.dokumentiga.chessmaster.chess.Square
+import com.dokumentiga.chessmaster.chess.Side
+import com.dokumentiga.chessmaster.chess.Position
+import com.dokumentiga.chessmaster.chess.PieceType
+import com.dokumentiga.chessmaster.chess.Move
+import com.dokumentiga.chessmaster.chess.GameStatus
+import com.dokumentiga.chessmaster.chess.ChessEngine
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -241,75 +252,237 @@ private fun QuickAction(
 
 @Composable
 private fun PlayScreen(gameStarted: Boolean, onStart: () -> Unit, onNewGame: () -> Unit) {
+    var position by remember { mutableStateOf(Position.initial()) }
+    val history = remember { mutableStateListOf<Position>() }
+    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    var promotionChoices by remember { mutableStateOf<List<Move>>(emptyList()) }
+
+    val selectedSquare = selectedIndex?.let { Square(it) }
+    val movesFromSelection = selectedSquare?.let { ChessEngine.legalMovesFrom(position, it) }.orEmpty()
+    val legalTargets = movesFromSelection.map { it.to.index }.toSet()
+    val status = ChessEngine.status(position)
+
+    fun applyMove(move: Move) {
+        history.add(position)
+        position = ChessEngine.play(position, move)
+        selectedIndex = null
+        promotionChoices = emptyList()
+    }
+
+    fun resetGame() {
+        position = Position.initial()
+        history.clear()
+        selectedIndex = null
+        promotionChoices = emptyList()
+        onNewGame()
+    }
+
+    val statusText = when (status) {
+        GameStatus.PLAYING -> if (position.sideToMove == Side.WHITE) "Giliran Putih" else "Giliran Hitam"
+        GameStatus.CHECK -> if (position.sideToMove == Side.WHITE) "Raja Putih sedang skak!" else "Raja Hitam sedang skak!"
+        GameStatus.CHECKMATE -> if (position.sideToMove == Side.WHITE) "Skakmat! Hitam menang." else "Skakmat! Putih menang."
+        GameStatus.STALEMATE -> "Remis — posisi pat."
+        GameStatus.DRAW_FIFTY_MOVE -> "Remis — aturan 50 langkah."
+        GameStatus.DRAW_INSUFFICIENT_MATERIAL -> "Remis — materi tidak cukup."
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(18.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Permainan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(
-            if (gameStarted) "Papan awal siap. Mesin aturan catur dibuat pada tahap berikutnya." else "Pratinjau papan ChessMaster",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        ChessBoardPreview(modifier = Modifier.fillMaxWidth())
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onStart, modifier = Modifier.weight(1f)) {
-                Text(if (gameStarted) "Siap" else "Mulai baru")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text("Permainan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Mode papan lokal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onClick = onNewGame, modifier = Modifier.weight(1f)) {
-                Text("Atur ulang")
-            }
+            Text(
+                statusText,
+                color = if (status == GameStatus.CHECK || status == GameStatus.CHECKMATE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge
+            )
         }
-        Text(
-            "Catatan: pada tahap ini papan masih berupa pratinjau visual. Langkah legal dan lawan komputer akan diimplementasikan setelah fondasi aplikasi selesai.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
 
-@Composable
-private fun ChessBoardPreview(modifier: Modifier = Modifier) {
-    val whitePieces = listOf("♜", "♞", "♝", "♛", "♚", "♝", "♞", "♜")
-    val blackPieces = listOf("♖", "♘", "♗", "♕", "♔", "♗", "♘", "♖")
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(8),
-        modifier = modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp)),
-        userScrollEnabled = false
-    ) {
-        items(64) { index ->
-            val row = index / 8
-            val col = index % 8
-            val isLight = (row + col) % 2 == 0
-            val piece = when (row) {
-                0 -> whitePieces[col]
-                1 -> "♟"
-                6 -> "♙"
-                7 -> blackPieces[col]
-                else -> ""
-            }
-            Box(
-                modifier = Modifier
-                    .aspectRatio(1f)
-                    .background(if (isLight) Color(0xFFF4F8FF) else Color(0xFF6B91C8)),
-                contentAlignment = Alignment.Center
-            ) {
-                if (piece.isNotEmpty()) {
-                    Text(
-                        piece,
-                        fontSize = 26.sp,
-                        color = if (row < 2) Color(0xFF292929) else Color(0xFFFFFAF0)
-                    )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("HITAM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+        ) {
+            for (rank in 7 downTo 0) {
+                Row(modifier = Modifier.weight(1f)) {
+                    for (file in 0..7) {
+                        val square = Square(rank * 8 + file)
+                        val piece = position[square]
+                        val isLight = (rank + file) % 2 == 0
+                        val isSelected = selectedIndex == square.index
+                        val isTarget = square.index in legalTargets
+                        val squareColor = when {
+                            isSelected -> Color(0xFFFFD66B)
+                            isLight -> Color(0xFFF4F8FF)
+                            else -> Color(0xFF6B91C8)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxSize()
+                                .background(squareColor)
+                                .clickable {
+                                    if (promotionChoices.isNotEmpty()) return@clickable
+                                    val selected = selectedIndex
+                                    val candidates = if (selected != null) {
+                                        ChessEngine.legalMovesFrom(position, Square(selected))
+                                            .filter { it.to == square }
+                                    } else emptyList()
+
+                                    if (candidates.isNotEmpty()) {
+                                        if (candidates.any { it.promotion != null }) {
+                                            promotionChoices = candidates
+                                        } else {
+                                            applyMove(candidates.first())
+                                        }
+                                    } else if (piece?.side == position.sideToMove && status !in listOf(
+                                            GameStatus.CHECKMATE,
+                                            GameStatus.STALEMATE,
+                                            GameStatus.DRAW_FIFTY_MOVE,
+                                            GameStatus.DRAW_INSUFFICIENT_MATERIAL
+                                        )) {
+                                        selectedIndex = square.index
+                                    } else {
+                                        selectedIndex = null
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isTarget && piece == null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF2766A8).copy(alpha = 0.55f))
+                                )
+                            }
+                            if (isTarget && piece != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(2.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(Color(0xFF1B5EAA).copy(alpha = 0.22f))
+                                )
+                            }
+                            if (piece != null) {
+                                val symbol = when (piece.type) {
+                                    PieceType.KING -> if (piece.side == Side.WHITE) "♔" else "♚"
+                                    PieceType.QUEEN -> if (piece.side == Side.WHITE) "♕" else "♛"
+                                    PieceType.ROOK -> if (piece.side == Side.WHITE) "♖" else "♜"
+                                    PieceType.BISHOP -> if (piece.side == Side.WHITE) "♗" else "♝"
+                                    PieceType.KNIGHT -> if (piece.side == Side.WHITE) "♘" else "♞"
+                                    PieceType.PAWN -> if (piece.side == Side.WHITE) "♙" else "♟"
+                                }
+                                Text(
+                                    symbol,
+                                    fontSize = 30.sp,
+                                    color = if (piece.side == Side.WHITE) Color(0xFFFFFFFF) else Color(0xFF17263A),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            if (file == 0) {
+                                Text(
+                                    (rank + 1).toString(),
+                                    modifier = Modifier.align(Alignment.TopStart).padding(2.dp),
+                                    fontSize = 9.sp,
+                                    color = if (isLight) Color(0xFF45617F) else Color.White
+                                )
+                            }
+                            if (rank == 0) {
+                                Text(
+                                    ('a'.code + file).toChar().toString(),
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp),
+                                    fontSize = 9.sp,
+                                    color = if (isLight) Color(0xFF45617F) else Color.White
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text("PUTIH", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+        }
+
+        Text(
+            "Ketuk bidak, lalu ketuk kotak tujuan yang disorot.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    if (history.isNotEmpty()) {
+                        position = history.removeAt(history.lastIndex)
+                        selectedIndex = null
+                        promotionChoices = emptyList()
+                    }
+                },
+                enabled = history.isNotEmpty(),
+                modifier = Modifier.weight(1f)
+            ) { Text("Urungkan") }
+            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f)) {
+                Text("Permainan baru")
+            }
+        }
+    }
+
+    if (promotionChoices.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { promotionChoices = emptyList(); selectedIndex = null },
+            title = { Text("Pilih promosi pion") },
+            text = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    promotionChoices.forEach { move ->
+                        val symbol = when (move.promotion) {
+                            PieceType.QUEEN -> "♕"
+                            PieceType.ROOK -> "♖"
+                            PieceType.BISHOP -> "♗"
+                            PieceType.KNIGHT -> "♘"
+                            else -> ""
+                        }
+                        TextButton(onClick = { applyMove(move) }) {
+                            Text(symbol, fontSize = 28.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {}
+        )
     }
 }
-
 @Composable
 private fun SimpleInfoScreen(title: String, subtitle: String, detail: String) {
     Column(
