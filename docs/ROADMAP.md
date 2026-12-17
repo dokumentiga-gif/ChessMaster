@@ -147,4 +147,6 @@ Kriteria selesai:
 Dokumentasi implementasi mesin aturan: [CHESS_ENGINE.md](CHESS_ENGINE.md).
 
 
-Dokumentasi papan interaktif: [INTERACTIVE_BOARD.md](INTERACTIVE_BOARD.md).\nDokumentasi AI offline: [OFFLINE_AI.md](OFFLINE_AI.md).
+Dokumentasi papan interaktif: [INTERACTIVE_BOARD.md](INTERACTIVE_BOARD.md).
+Dokumentasi AI offline: [OFFLINE_AI.md](OFFLINE_AI.md).
+Dokumentasi penyimpanan sesi: [LOCAL_SESSION_STORAGE.md](LOCAL_SESSION_STORAGE.md).
