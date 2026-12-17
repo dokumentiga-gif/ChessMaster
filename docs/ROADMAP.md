@@ -93,10 +93,10 @@ Kriteria selesai:
 - Batas waktu dihormati secara konsisten.
 
 ## Tahap 6 — Fitur pendukung
-**Status: Implementasi awal simpan/lanjutkan sesi aktif tersedia; verifikasi build dan QA masih tertunda**
+**Status: Implementasi awal sesi lokal dan jam catur tersedia; verifikasi build dan QA masih tertunda**
 
 Pekerjaan:
-- Jam catur dan preset.
+- Jam catur offline dengan preset 3, 5, 10, dan 15 menit; sisa waktu disimpan dan jam dijeda saat layar permainan ditinggalkan.
 - Riwayat lokal.
 - Simpan/lanjutkan permainan (satu sesi aktif terakhir, FEN + riwayat undo + level AI).
 - Ekspor PGN.
@@ -150,3 +150,4 @@ Dokumentasi implementasi mesin aturan: [CHESS_ENGINE.md](CHESS_ENGINE.md).
 Dokumentasi papan interaktif: [INTERACTIVE_BOARD.md](INTERACTIVE_BOARD.md).
 Dokumentasi AI offline: [OFFLINE_AI.md](OFFLINE_AI.md).
 Dokumentasi penyimpanan sesi: [LOCAL_SESSION_STORAGE.md](LOCAL_SESSION_STORAGE.md).
+Dokumentasi jam catur: [OFFLINE_CHESS_CLOCK.md](OFFLINE_CHESS_CLOCK.md).
