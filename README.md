@@ -69,7 +69,9 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - [Mode latihan offline](docs/TRAINING_MODE.md)
 - [Pengaturan permainan](docs/SETTINGS.md)
 - [Penyempurnaan papan dan kontrol](docs/BOARD_POLISH.md)
-- [Impor PGN offline](docs/PGN_IMPORT.md)\n- [Peningkatan pencarian AI](docs/AI_SEARCH_IMPROVEMENTS.md)
+- [Impor PGN offline](docs/PGN_IMPORT.md)
+- [Peningkatan pencarian AI](docs/AI_SEARCH_IMPROVEMENTS.md)
+- [Serah-terima compile ke GitHub Copilot](docs/COPILOT_HANDOFF.md)
 
 ## Batasan versi awal
 
