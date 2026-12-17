@@ -1,6 +1,7 @@
 package com.dokumentiga.chessmaster.ui
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
 import com.dokumentiga.chessmaster.chess.Square
@@ -68,7 +69,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+private enum class ClockPreset(val minutes: Int) {
+    THREE(3), FIVE(5), TEN(10), FIFTEEN(15);
+    val durationMs: Long get() = minutes * 60_000L
+}
+
+private fun formatClock(milliseconds: Long): String {
+    val seconds = (milliseconds.coerceAtLeast(0L) + 999L) / 1000L
+    return "%d:%02d".format(seconds / 60L, seconds % 60L)
+}
 
 private enum class AppDestination(val label: String) {
     HOME("Beranda"),
@@ -229,6 +241,28 @@ Tanpa internet.", style = MaterialTheme.typography.headlineSmall, fontWeight = F
 }
 
 @Composable
+@Composable
+private fun ClockDisplay(label: String, remainingMs: Long, active: Boolean) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(label, style = MaterialTheme.typography.labelSmall)
+            Text(
+                formatClock(remainingMs),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (remainingMs <= 10_000L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
 private fun QuickAction(
     modifier: Modifier = Modifier,
     title: String,
@@ -260,6 +294,11 @@ private fun PlayScreen() {
     var promotionChoices by remember { mutableStateOf<List<Move>>(emptyList()) }
     var isThinking by remember { mutableStateOf(false) }
     var difficulty by rememberSaveable { mutableStateOf(AiDifficulty.MEDIUM) }
+    var clockPreset by rememberSaveable { mutableStateOf(ClockPreset.FIVE) }
+    var whiteTimeMs by rememberSaveable { mutableStateOf(ClockPreset.FIVE.durationMs) }
+    var blackTimeMs by rememberSaveable { mutableStateOf(ClockPreset.FIVE.durationMs) }
+    var clockStarted by rememberSaveable { mutableStateOf(false) }
+    var clockExpired by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         val savedFen = preferences.getString("position_fen", null)
@@ -272,6 +311,13 @@ private fun PlayScreen() {
         preferences.getString("difficulty", null)?.let { saved ->
             AiDifficulty.values().firstOrNull { it.name == saved }?.let { difficulty = it }
         }
+        preferences.getString("clock_preset", null)?.let { saved ->
+            ClockPreset.values().firstOrNull { it.name == saved }?.let { clockPreset = it }
+        }
+        whiteTimeMs = preferences.getLong("white_time_ms", clockPreset.durationMs)
+        blackTimeMs = preferences.getLong("black_time_ms", clockPreset.durationMs)
+        clockStarted = preferences.getBoolean("clock_started", false)
+        clockExpired = preferences.getBoolean("clock_expired", false)
         sessionRestored = true
     }
 
@@ -282,6 +328,11 @@ private fun PlayScreen() {
                 .putString("position_fen", com.dokumentiga.chessmaster.chess.Fen.write(position))
                 .putString("history_fen", historySnapshot.joinToString("\n"))
                 .putString("difficulty", difficulty.name)
+                .putString("clock_preset", clockPreset.name)
+                .putLong("white_time_ms", whiteTimeMs)
+                .putLong("black_time_ms", blackTimeMs)
+                .putBoolean("clock_started", clockStarted)
+                .putBoolean("clock_expired", clockExpired)
                 .apply()
         }
     }
@@ -289,9 +340,30 @@ private fun PlayScreen() {
     val movesFromSelection = selectedSquare?.let { ChessEngine.legalMovesFrom(position, it) }.orEmpty()
     val legalTargets = movesFromSelection.map { it.to.index }.toSet()
     val status = ChessEngine.status(position)
+    val gameFinished = status !in listOf(GameStatus.PLAYING, GameStatus.CHECK)
+
+    LaunchedEffect(position.sideToMove, clockStarted, clockExpired, gameFinished, sessionRestored) {
+        if (sessionRestored && clockStarted && !clockExpired && !gameFinished) {
+            var lastTick = SystemClock.elapsedRealtime()
+            while (true) {
+                delay(200L)
+                val now = SystemClock.elapsedRealtime()
+                val elapsed = (now - lastTick).coerceAtLeast(0L)
+                lastTick = now
+                if (position.sideToMove == Side.WHITE) {
+                    whiteTimeMs = (whiteTimeMs - elapsed).coerceAtLeast(0L)
+                    if (whiteTimeMs == 0L) clockExpired = true
+                } else {
+                    blackTimeMs = (blackTimeMs - elapsed).coerceAtLeast(0L)
+                    if (blackTimeMs == 0L) clockExpired = true
+                }
+                if (clockExpired) break
+            }
+        }
+    }
 
     LaunchedEffect(position, difficulty) {
-        if (sessionRestored && position.sideToMove == Side.BLACK && status in listOf(GameStatus.PLAYING, GameStatus.CHECK)) {
+        if (sessionRestored && !clockExpired && position.sideToMove == Side.BLACK && status in listOf(GameStatus.PLAYING, GameStatus.CHECK)) {
             isThinking = true
             val snapshot = position
             val result = withContext(Dispatchers.Default) { ChessAi.chooseMove(snapshot, difficulty) }
@@ -304,6 +376,8 @@ private fun PlayScreen() {
     }
 
     fun applyMove(move: Move) {
+        if (clockExpired) return
+        if (!clockStarted) clockStarted = true
         history.add(position)
         position = ChessEngine.play(position, move)
         selectedIndex = null
@@ -315,9 +389,23 @@ private fun PlayScreen() {
         history.clear()
         selectedIndex = null
         promotionChoices = emptyList()
+        clockStarted = false
+        clockExpired = false
+        whiteTimeMs = clockPreset.durationMs
+        blackTimeMs = clockPreset.durationMs
     }
 
-    val statusText = when (status) {
+    fun chooseClockPreset(preset: ClockPreset) {
+        clockPreset = preset
+        whiteTimeMs = preset.durationMs
+        blackTimeMs = preset.durationMs
+        clockStarted = false
+        clockExpired = false
+    }
+
+    val statusText = if (clockExpired) {
+        if (position.sideToMove == Side.WHITE) "Waktu habis! Hitam menang." else "Waktu habis! Putih menang."
+    } else when (status) {
         GameStatus.PLAYING -> if (position.sideToMove == Side.WHITE) "Giliran Putih" else "Giliran Hitam"
         GameStatus.CHECK -> if (position.sideToMove == Side.WHITE) "Raja Putih sedang skak!" else "Raja Hitam sedang skak!"
         GameStatus.CHECKMATE -> if (position.sideToMove == Side.WHITE) "Skakmat! Hitam menang." else "Skakmat! Putih menang."
@@ -362,6 +450,37 @@ private fun PlayScreen() {
 
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("WAKTU", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            ClockPreset.values().forEach { preset ->
+                if (clockPreset == preset) {
+                    Button(
+                        onClick = { chooseClockPreset(preset) },
+                        enabled = !clockStarted && !isThinking,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) { Text("${preset.minutes} mnt") }
+                } else {
+                    TextButton(
+                        onClick = { chooseClockPreset(preset) },
+                        enabled = !clockStarted && !isThinking
+                    ) { Text("${preset.minutes}") }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ClockDisplay("HITAM • KOMPUTER", blackTimeMs, position.sideToMove == Side.BLACK && clockStarted && !clockExpired)
+            ClockDisplay("PUTIH • KAMU", whiteTimeMs, position.sideToMove == Side.WHITE && clockStarted && !clockExpired)
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -393,7 +512,7 @@ private fun PlayScreen() {
                                 .fillMaxSize()
                                 .background(squareColor)
                                 .clickable {
-                                    if (promotionChoices.isNotEmpty() || isThinking || position.sideToMove != Side.WHITE) return@clickable
+                                    if (promotionChoices.isNotEmpty() || isThinking || clockExpired || position.sideToMove != Side.WHITE || gameFinished) return@clickable
                                     val selected = selectedIndex
                                     val candidates = if (selected != null) {
                                         ChessEngine.legalMovesFrom(position, Square(selected))
@@ -500,7 +619,7 @@ private fun PlayScreen() {
                         promotionChoices = emptyList()
                     }
                 },
-                enabled = history.isNotEmpty() && !isThinking,
+                enabled = history.isNotEmpty() && !isThinking && !clockExpired,
                 modifier = Modifier.weight(1f)
             ) { Text("Urungkan") }
             Button(onClick = { resetGame() }, enabled = !isThinking, modifier = Modifier.weight(1f)) {
