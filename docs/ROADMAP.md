@@ -142,6 +142,23 @@ Kriteria selesai:
 
 Dokumentasi: [GAME_ANALYSIS.md](GAME_ANALYSIS.md).
 
+## Tahap 6D — Mode latihan puzzle offline
+**Status: Implementasi awal tersedia; build dan pengujian masih tertunda**
+
+Pekerjaan:
+- Katalog puzzle lokal berbasis FEN dan solusi UCI.
+- Papan interaktif dengan sorotan langkah legal.
+- Validasi jawaban, umpan balik, petunjuk, dan penjelasan.
+- Unit test untuk memastikan posisi dapat dimuat dan solusi menghasilkan skakmat.
+
+Kriteria selesai:
+- Semua puzzle dapat dimuat dari penyimpanan lokal aplikasi.
+- Solusi harus merupakan langkah legal dan menghasilkan kondisi target.
+- Jawaban salah tidak mengubah posisi.
+- Fitur tetap berjalan tanpa izin atau koneksi internet.
+
+Dokumentasi: [TRAINING_MODE.md](TRAINING_MODE.md).
+
 ## Tahap 7 — QA, optimasi, dan rilis
 **Status: Belum dimulai**
 
@@ -187,3 +204,5 @@ Dokumentasi arsip lokal: [LOCAL_GAME_ARCHIVES.md](LOCAL_GAME_ARCHIVES.md).
 Dokumentasi ekspor PGN: [PGN_EXPORT.md](PGN_EXPORT.md).
 Dokumentasi replay pertandingan: [GAME_REPLAY.md](GAME_REPLAY.md).
 Dokumentasi analisis pertandingan: [GAME_ANALYSIS.md](GAME_ANALYSIS.md).
+
+Dokumentasi mode latihan offline: [TRAINING_MODE.md](TRAINING_MODE.md).
