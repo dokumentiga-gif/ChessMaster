@@ -74,7 +74,6 @@ private enum class AppDestination(val label: String) {
 @Composable
 fun ChessMasterApp() {
     var destination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
-    var gameStarted by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(enabled = destination != AppDestination.HOME) {
         destination = AppDestination.HOME
@@ -123,17 +122,10 @@ fun ChessMasterApp() {
         ) {
             when (destination) {
                 AppDestination.HOME -> HomeScreen(
-                    onPlay = {
-                        gameStarted = false
-                        destination = AppDestination.PLAY
-                    },
+                    onPlay = { destination = AppDestination.PLAY },
                     onTraining = { destination = AppDestination.TRAINING }
                 )
-                AppDestination.PLAY -> PlayScreen(
-                    gameStarted = gameStarted,
-                    onStart = { gameStarted = true },
-                    onNewGame = { gameStarted = false }
-                )
+                AppDestination.PLAY -> PlayScreen()
                 AppDestination.TRAINING -> SimpleInfoScreen(
                     title = "Ruang Latihan",
                     subtitle = "Tempat belajar strategi dan memahami gerakan setiap bidak.",
@@ -251,7 +243,7 @@ private fun QuickAction(
 }
 
 @Composable
-private fun PlayScreen(gameStarted: Boolean, onStart: () -> Unit, onNewGame: () -> Unit) {
+private fun PlayScreen() {
     var position by remember { mutableStateOf(Position.initial()) }
     val history = remember { mutableStateListOf<Position>() }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
@@ -274,7 +266,6 @@ private fun PlayScreen(gameStarted: Boolean, onStart: () -> Unit, onNewGame: () 
         history.clear()
         selectedIndex = null
         promotionChoices = emptyList()
-        onNewGame()
     }
 
     val statusText = when (status) {
@@ -399,7 +390,7 @@ private fun PlayScreen(gameStarted: Boolean, onStart: () -> Unit, onNewGame: () 
                                 Text(
                                     symbol,
                                     fontSize = 30.sp,
-                                    color = if (piece.side == Side.WHITE) Color(0xFFFFFFFF) else Color(0xFF17263A),
+                                    color = if (piece.side == Side.WHITE) Color(0xFF1565C0) else Color(0xFF17263A),
                                     fontWeight = FontWeight.Bold
                                 )
                             }
