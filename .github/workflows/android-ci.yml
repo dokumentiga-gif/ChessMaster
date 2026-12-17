@@ -2,7 +2,6 @@ name: Android CI
 
 on:
   push:
-    branches: [main, master]
   pull_request:
   workflow_dispatch:
 
@@ -29,13 +28,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 9.9.3
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.9.3'
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
 
       - name: Install Android SDK Platform 37
         run: sdkmanager "platforms;android-37"
@@ -43,11 +39,8 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses
 
-      # The repository currently has gradle-wrapper.properties but no wrapper
-      # scripts/JAR. Use the pinned Gradle distribution until Copilot adds and
-      # verifies the complete Gradle Wrapper.
       - name: Run unit tests and build debug APK
-        run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon clean testDebugUnitTest assembleDebug
 
       - name: Upload debug APK
         if: success()
