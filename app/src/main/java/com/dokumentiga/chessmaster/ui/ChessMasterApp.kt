@@ -377,7 +377,7 @@ private fun PlayScreen() {
     val selectedSquare = selectedIndex?.let { Square(it) }
     val movesFromSelection = selectedSquare?.let { ChessEngine.legalMovesFrom(position, it) }.orEmpty()
     val legalTargets = movesFromSelection.map { it.to.index }.toSet()
-    val status = ChessEngine.status(position)
+    val status = remember(position) { ChessEngine.status(position) }
     val gameFinished = status !in listOf(GameStatus.PLAYING, GameStatus.CHECK)
 
     LaunchedEffect(position.sideToMove, clockStarted, clockExpired, gameFinished, sessionRestored, isAppForeground) {
@@ -714,7 +714,7 @@ private fun PlayScreen() {
                         promotionChoices = emptyList()
                     }
                 },
-                enabled = history.isNotEmpty() && !isThinking && !clockExpired,
+                enabled = history.isNotEmpty() && !isThinking && !clockExpired && !gameFinished,
                 modifier = Modifier.weight(1f)
             ) { Text("Urungkan") }
             Button(onClick = { resetGame() }, enabled = !isThinking, modifier = Modifier.weight(1f)) {
