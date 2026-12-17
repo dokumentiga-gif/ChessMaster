@@ -14,7 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
@@ -65,7 +65,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BookOpen
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -183,7 +183,7 @@ fun ChessMasterApp() {
                 NavigationBarItem(
                     selected = destination == AppDestination.TRAINING,
                     onClick = { destination = AppDestination.TRAINING },
-                    icon = { Icon(Icons.Default.BookOpen, contentDescription = null) },
+                    icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
                     label = { Text("Latihan") }
                 )
                 NavigationBarItem(
@@ -334,8 +334,7 @@ private fun HomeScreen(onPlay: () -> Unit, onTraining: () -> Unit) {
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("TANTANG KOMPUTER", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("Main kapan saja.
-Tanpa internet.", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Main kapan saja.\nTanpa internet.", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Latih kemampuanmu melawan lawan komputer langsung dari perangkat.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = onPlay, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 15.dp)) {
                     Icon(Icons.Default.SportsEsports, contentDescription = null)
