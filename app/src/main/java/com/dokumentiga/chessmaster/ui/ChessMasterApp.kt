@@ -31,6 +31,7 @@ import com.dokumentiga.chessmaster.chess.ChessAi
 import com.dokumentiga.chessmaster.chess.AiDifficulty
 import com.dokumentiga.chessmaster.chess.Fen
 import com.dokumentiga.chessmaster.chess.GameArchive
+import com.dokumentiga.chessmaster.chess.GameArchiveRepository
 import com.dokumentiga.chessmaster.chess.GameArchiveStore
 import com.dokumentiga.chessmaster.chess.GameReplay
 import com.dokumentiga.chessmaster.chess.GameAnalyzer
@@ -417,6 +418,7 @@ private fun QuickAction(
 private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalette, whiteAtBottom: Boolean, moveSoundEnabled: Boolean) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("chessmaster_session", Context.MODE_PRIVATE) }
+    val archiveScope = rememberCoroutineScope()
     var position by remember { mutableStateOf(Position.initial()) }
     val history = remember { mutableStateListOf<Position>() }
     val redoTurns = remember { mutableStateListOf<List<String>>() }
@@ -572,23 +574,23 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
                     )
                 }.getOrElse { "" }
                 if (pgn.isNotBlank()) {
-                    GameArchiveStore.add(
-                        preferences,
-                        GameArchive(
-                            id = gameId,
-                            playedAt = playedAt,
-                            result = result,
-                            termination = termination,
-                            moveCount = movesSnapshot.size,
-                            pgn = pgn,
-                            finalFen = Fen.write(position),
-                            initialFen = initialFen,
-                            movesUci = movesSnapshot,
-                            difficulty = difficulty.label,
-                            clockMinutes = clockPreset.minutes
-                        )
+                    val completedArchive = GameArchive(
+                        id = gameId,
+                        playedAt = playedAt,
+                        result = result,
+                        termination = termination,
+                        moveCount = movesSnapshot.size,
+                        pgn = pgn,
+                        finalFen = Fen.write(position),
+                        initialFen = initialFen,
+                        movesUci = movesSnapshot,
+                        difficulty = difficulty.label,
+                        clockMinutes = clockPreset.minutes
                     )
-                    preferences.edit().putString("archived_game_id", gameId).apply()
+                    archiveScope.launch {
+                        runCatching { GameArchiveRepository.add(context, completedArchive) }
+                            .onSuccess { preferences.edit().putString("archived_game_id", gameId).apply() }
+                    }
                 }
             }
         }
@@ -924,7 +926,10 @@ private fun HistoryScreen() {
     val preferences = remember(context) {
         context.getSharedPreferences("chessmaster_session", Context.MODE_PRIVATE)
     }
-    var archives by remember { mutableStateOf(GameArchiveStore.load(preferences)) }
+    var archives by remember { mutableStateOf<List<GameArchive>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        runCatching { GameArchiveRepository.load(context) }.onSuccess { archives = it }
+    }
     var selectedArchive by remember { mutableStateOf<GameArchive?>(null) }
     var replayArchive by remember { mutableStateOf<GameArchive?>(null) }
     var analysisArchive by remember { mutableStateOf<GameArchive?>(null) }
@@ -960,12 +965,12 @@ private fun HistoryScreen() {
                             movesUci = parsed.movesUci,
                             clockMinutes = 0
                         )
-                        GameArchiveStore.add(preferences, archive)
+                        GameArchiveRepository.add(context, archive)
                         archive
                     }
                 }
                 outcome.onSuccess { archive ->
-                    archives = GameArchiveStore.load(preferences)
+                    archives = GameArchiveRepository.load(context)
                     importMessage = "PGN berhasil diimpor: " + archive.movesUci.size + " setengah-langkah."
                 }.onFailure { error ->
                     importMessage = "Impor gagal: " + (error.message ?: "Format PGN tidak valid.")
@@ -1009,7 +1014,7 @@ private fun HistoryScreen() {
             Text("Riwayat Pertandingan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Button(onClick = { importLauncher.launch(arrayOf("application/x-chess-pgn", "application/octet-stream", "text/plain")) }, enabled = !importing) { Text(if (importing) "Mengimpor…" else "Impor PGN") }
             Text(
-                "Maksimal 100 pertandingan disimpan secara lokal. File PGN dapat diimpor tanpa internet.",
+                "Hingga 5.000 pertandingan terbaru disimpan di database lokal. File PGN dapat diimpor tanpa internet.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
