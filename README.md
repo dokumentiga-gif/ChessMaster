@@ -24,7 +24,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - Jam catur opsional.
 - Undo dan redo untuk mode latihan.
 - Petunjuk langkah dan sorotan langkah legal.
-- Arsip hingga 100 pertandingan lokal dan ekspor notasi PGN.
+- Arsip hingga 100 pertandingan lokal, replay langkah demi langkah, dan ekspor notasi PGN.
 - Tema terang/gelap dan ukuran papan yang nyaman.
 - Bahasa Indonesia sebagai bahasa awal; struktur siap untuk bahasa lain.
 
@@ -59,6 +59,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - [Panduan membuka proyek Android](docs/ANDROID_SETUP.md)
 - [Arsip pertandingan lokal](docs/LOCAL_GAME_ARCHIVES.md)
 - [Ekspor PGN](docs/PGN_EXPORT.md)
+- [Replay pertandingan](docs/GAME_REPLAY.md)
 
 ## Batasan versi awal
 
