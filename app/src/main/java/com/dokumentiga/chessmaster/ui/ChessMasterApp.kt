@@ -432,8 +432,12 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
                 runCatching { com.dokumentiga.chessmaster.chess.Fen.parse(fen) }.onSuccess { history.add(it) }
             }
         }
-        preferences.getString("difficulty", null)?.let { saved ->
-            AiDifficulty.values().firstOrNull { it.name == saved }?.let { difficulty = it }
+        if (playedMoves.isNotEmpty()) {
+            preferences.getString("difficulty", null)?.let { saved ->
+                AiDifficulty.values().firstOrNull { it.name == saved }?.let { difficulty = it }
+            }
+        } else {
+            difficulty = initialDifficulty
         }
         preferences.getString("clock_preset", null)?.let { saved ->
             ClockPreset.values().firstOrNull { it.name == saved }?.let { clockPreset = it }
