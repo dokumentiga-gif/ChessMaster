@@ -34,7 +34,7 @@ jobs:
           packages: ''
 
       - name: Install Android SDK Platform 37
-        run: sdkmanager "platforms;android-37"
+        run: sdkmanager --channel=3 "platforms;android-37"
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses
