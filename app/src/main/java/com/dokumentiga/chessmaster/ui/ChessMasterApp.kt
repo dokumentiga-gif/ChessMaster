@@ -3,6 +3,10 @@ package com.dokumentiga.chessmaster.ui
 import android.content.Context
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalContext
 import com.dokumentiga.chessmaster.chess.Square
 import com.dokumentiga.chessmaster.chess.Side
@@ -299,6 +303,21 @@ private fun PlayScreen() {
     var blackTimeMs by rememberSaveable { mutableStateOf(ClockPreset.FIVE.durationMs) }
     var clockStarted by rememberSaveable { mutableStateOf(false) }
     var clockExpired by rememberSaveable { mutableStateOf(false) }
+    var isAppForeground by remember { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> isAppForeground = true
+                Lifecycle.Event.ON_STOP -> isAppForeground = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        isAppForeground = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(Unit) {
         val savedFen = preferences.getString("position_fen", null)
@@ -342,8 +361,8 @@ private fun PlayScreen() {
     val status = ChessEngine.status(position)
     val gameFinished = status !in listOf(GameStatus.PLAYING, GameStatus.CHECK)
 
-    LaunchedEffect(position.sideToMove, clockStarted, clockExpired, gameFinished, sessionRestored) {
-        if (sessionRestored && clockStarted && !clockExpired && !gameFinished) {
+    LaunchedEffect(position.sideToMove, clockStarted, clockExpired, gameFinished, sessionRestored, isAppForeground) {
+        if (sessionRestored && isAppForeground && clockStarted && !clockExpired && !gameFinished) {
             var lastTick = SystemClock.elapsedRealtime()
             while (true) {
                 delay(200L)
