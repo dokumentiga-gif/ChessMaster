@@ -2,7 +2,7 @@
 
 **ChessMaster** adalah game catur Android modern, ringan, dan sepenuhnya offline. Pemain dapat berlatih atau bermain melawan komputer tanpa akun, server, maupun koneksi internet.
 
-> Status proyek: **Implementasi bertahap hingga Tahap 19 tersedia di repository; build dan QA perangkat masih perlu dilakukan**. Build Android, pengujian perangkat, dan QA menyeluruh masih perlu dilakukan.
+> Status proyek: **Implementasi fitur hingga Tahap 19 tersedia; pengembangan fitur dihentikan sementara untuk verifikasi build.** Android Studio Sync, unit test, build APK, dan QA perangkat belum diverifikasi. Tahap berikutnya diserahkan kepada GitHub Copilot melalui [panduan serah-terima](docs/COPILOT_HANDOFF.md).
 
 ## Visi
 
@@ -33,7 +33,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - Tema terang/gelap (implementasi awal tersedia) dan ukuran papan yang nyaman.
 - Bahasa Indonesia sebagai bahasa awal; struktur siap untuk bahasa lain.
 
-## Teknologi rencana
+## Teknologi yang digunakan
 
 | Area | Pilihan |
 |---|---|
@@ -41,7 +41,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 | UI | Jetpack Compose + Material 3 |
 | Arsitektur | MVVM / state-driven UI |
 | AI | Minimax, alpha-beta pruning, iterative deepening |
-| Penyimpanan | DataStore untuk preferensi; Room untuk riwayat bila diperlukan |
+| Penyimpanan | SharedPreferences untuk sesi/pengaturan; Room untuk arsip pertandingan |
 | Pengujian | JUnit, instrumented tests, Compose UI tests |
 | Jaringan | Tidak diperlukan untuk permainan inti |
 
