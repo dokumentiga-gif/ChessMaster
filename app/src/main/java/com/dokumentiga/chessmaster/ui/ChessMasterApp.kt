@@ -1,6 +1,7 @@
 package com.dokumentiga.chessmaster.ui
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.SystemClock
 import android.media.AudioManager
@@ -927,12 +928,32 @@ private fun HistoryScreen() {
         runCatching { GameArchiveRepository.load(context) }.onSuccess { archives = it }
     }
     var selectedArchive by remember { mutableStateOf<GameArchive?>(null) }
+    var deleteTarget by remember { mutableStateOf<GameArchive?>(null) }
+    var confirmDeleteAll by remember { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var archiveFilter by rememberSaveable { mutableStateOf("Semua") }
     var replayArchive by remember { mutableStateOf<GameArchive?>(null) }
     var analysisArchive by remember { mutableStateOf<GameArchive?>(null) }
     var pendingPgn by remember { mutableStateOf<String?>(null) }
     var importMessage by remember { mutableStateOf<String?>(null) }
     var importing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val visibleArchives = archives.filter { archive ->
+        val matchesSearch = searchQuery.isBlank() ||
+            listOf(archive.result, archive.termination, archive.difficulty, archive.pgn)
+                .any { it.contains(searchQuery, ignoreCase = true) }
+        val matchesFilter = when (archiveFilter) {
+            "Komputer" -> archive.difficulty != "PGN"
+            "Impor PGN" -> archive.difficulty == "PGN"
+            else -> true
+        }
+        matchesSearch && matchesFilter
+    }
+    fun refreshArchives() {
+        scope.launch {
+            runCatching { GameArchiveRepository.load(context) }.onSuccess { archives = it }
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -1014,6 +1035,27 @@ private fun HistoryScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Cari hasil, level, atau notasi PGN") },
+                singleLine = true
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Semua", "Komputer", "Impor PGN").forEach { filter ->
+                    if (archiveFilter == filter) {
+                        Button(onClick = { archiveFilter = filter }) { Text(filter) }
+                    } else {
+                        OutlinedButton(onClick = { archiveFilter = filter }) { Text(filter) }
+                    }
+                }
+            }
+            if (archives.isNotEmpty()) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { confirmDeleteAll = true }) { Text("Hapus semua arsip") }
+                }
+            }
             if (archives.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1023,8 +1065,10 @@ private fun HistoryScreen() {
                     }
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(archives, key = { it.id }) { archive ->
+                if (visibleArchives.isEmpty()) {
+                    Text("Tidak ada pertandingan yang cocok dengan pencarian atau filter.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(visibleArchives, key = { it.id }) { archive ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -1062,7 +1106,18 @@ private fun HistoryScreen() {
                                         OutlinedButton(onClick = {
                                             pendingPgn = archive.pgn
                                             exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
-                                        }) { Text("Ekspor PGN") }
+                                        }) { Text("Ekspor") }
+                                        OutlinedButton(onClick = {
+                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_SUBJECT, "ChessMaster PGN")
+                                                putExtra(Intent.EXTRA_TEXT, archive.pgn)
+                                            }
+                                            context.startActivity(Intent.createChooser(shareIntent, "Bagikan PGN"))
+                                        }) { Text("Bagikan") }
+                                    }
+                                    TextButton(onClick = { deleteTarget = archive }) {
+                                        Text("Hapus pertandingan", color = MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -1071,6 +1126,45 @@ private fun HistoryScreen() {
                 }
             }
         }
+    }
+
+    deleteTarget?.let { archive ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Hapus pertandingan?") },
+            text = { Text("Arsip tanggal ${SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(archive.playedAt))} akan dihapus dari perangkat.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = archive.id
+                    deleteTarget = null
+                    scope.launch {
+                        runCatching { GameArchiveRepository.delete(context, id) }
+                            .onSuccess { refreshArchives() }
+                            .onFailure { importMessage = "Gagal menghapus arsip: ${it.message}" }
+                    }
+                }) { Text("Hapus", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Batal") } }
+        )
+    }
+
+    if (confirmDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteAll = false },
+            title = { Text("Hapus semua arsip?") },
+            text = { Text("Semua pertandingan tersimpan di perangkat akan dihapus. Tindakan ini tidak dapat dibatalkan.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeleteAll = false
+                    scope.launch {
+                        runCatching { GameArchiveRepository.deleteAll(context) }
+                            .onSuccess { archives = emptyList() }
+                            .onFailure { importMessage = "Gagal menghapus arsip: ${it.message}" }
+                    }
+                }) { Text("Hapus semua", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text("Batal") } }
+        )
     }
 
     importMessage?.let { message ->
