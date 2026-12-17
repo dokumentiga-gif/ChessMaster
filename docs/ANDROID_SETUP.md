@@ -1,10 +1,10 @@
 # ChessMaster — Android Studio Setup and Build
 
-## Project status at handoff
+## Project status
 
-The initial implementation through Stage 19 is present in the repository. Feature development is paused. The immediate next task is compile verification and build stabilization by GitHub Copilot.
+The initial implementation through Stage 19 is present in the repository. Gradle configuration, all 23 unit tests, and debug APK compilation passed in GitHub Actions run [50019153093](https://github.com/dokumentiga-gif/ChessMaster/actions/runs/50019153093) on commit `90c87c2`. Device QA and release preparation remain outstanding.
 
-**Important:** the project has not yet had a verified Android Studio Gradle Sync, unit-test run, debug APK build, or device QA. Do not treat source files being committed as proof that the app compiles.
+The Gradle Wrapper launches with JDK 17. The local execution environment could not resolve Google's Maven host; CI provided the successful build and test verification.
 
 ## Toolchain currently configured
 
@@ -21,7 +21,7 @@ The initial implementation through Stage 19 is present in the repository. Featur
 - minSdk: 24 (Android 7.0)
 - Application ID: `com.dokumentiga.chessmaster`
 
-These versions are the repository's current configuration, not a claim that compatibility has already been verified. Copilot must validate them in a real Gradle build and document any required change.
+These versions were validated together by the GitHub Actions build. Android SDK Platform 37 was not published by SDK Manager at verification time, so API 36 is used until API 37 and compatible AndroidX dependencies are available.
 
 ## Gradle Wrapper status
 
@@ -73,7 +73,6 @@ Expected output: downloadable artifact named `chessmaster-debug-apk`, containing
 
 ## Remaining verification
 
-- Gradle Sync/configuration, the complete JUnit suite, and debug APK compilation have not passed yet. The latest local attempts were blocked while resolving the Android Gradle Plugin from Google's Maven repository because `dl.google.com` was not reachable from that environment. Re-run the wrapper commands below in Android Studio or CI with Android repository access.
 - Debug APK installation.
 - Emulator and physical-device smoke tests.
 - Performance, lifecycle, accessibility, and data-migration QA.
