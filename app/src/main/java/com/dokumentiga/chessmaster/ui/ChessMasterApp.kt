@@ -8,6 +8,8 @@ import com.dokumentiga.chessmaster.chess.PieceType
 import com.dokumentiga.chessmaster.chess.Move
 import com.dokumentiga.chessmaster.chess.GameStatus
 import com.dokumentiga.chessmaster.chess.ChessEngine
+import com.dokumentiga.chessmaster.chess.ChessAi
+import com.dokumentiga.chessmaster.chess.AiDifficulty
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.material3.TextButton
@@ -51,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +65,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private enum class AppDestination(val label: String) {
     HOME("Beranda"),
@@ -248,11 +253,26 @@ private fun PlayScreen() {
     val history = remember { mutableStateListOf<Position>() }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var promotionChoices by remember { mutableStateOf<List<Move>>(emptyList()) }
+    var isThinking by remember { mutableStateOf(false) }
+    var difficulty by rememberSaveable { mutableStateOf(AiDifficulty.MEDIUM) }
 
     val selectedSquare = selectedIndex?.let { Square(it) }
     val movesFromSelection = selectedSquare?.let { ChessEngine.legalMovesFrom(position, it) }.orEmpty()
     val legalTargets = movesFromSelection.map { it.to.index }.toSet()
     val status = ChessEngine.status(position)
+
+    LaunchedEffect(position, difficulty) {
+        if (position.sideToMove == Side.BLACK && status in listOf(GameStatus.PLAYING, GameStatus.CHECK)) {
+            isThinking = true
+            val snapshot = position
+            val result = withContext(Dispatchers.Default) { ChessAi.chooseMove(snapshot, difficulty) }
+            if (position == snapshot && result.move != null) {
+                history.add(position)
+                position = ChessEngine.play(position, result.move)
+            }
+            isThinking = false
+        }
+    }
 
     fun applyMove(move: Move) {
         history.add(position)
@@ -292,14 +312,23 @@ private fun PlayScreen() {
         ) {
             Column {
                 Text("Permainan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Mode papan lokal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Lawan komputer • Offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                statusText,
+                if (isThinking) "Komputer berpikir…" else statusText,
                 color = if (status == GameStatus.CHECK || status == GameStatus.CHECKMATE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.labelLarge
             )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Komputer: ${difficulty.label}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            TextButton(onClick = { difficulty = AiDifficulty.values()[(difficulty.ordinal + 1) % AiDifficulty.values().size] }, enabled = !isThinking) { Text("Ganti level") }
         }
 
         Row(
@@ -335,7 +364,7 @@ private fun PlayScreen() {
                                 .fillMaxSize()
                                 .background(squareColor)
                                 .clickable {
-                                    if (promotionChoices.isNotEmpty()) return@clickable
+                                    if (promotionChoices.isNotEmpty() || isThinking || position.sideToMove != Side.WHITE) return@clickable
                                     val selected = selectedIndex
                                     val candidates = if (selected != null) {
                                         ChessEngine.legalMovesFrom(position, Square(selected))
@@ -436,15 +465,16 @@ private fun PlayScreen() {
             OutlinedButton(
                 onClick = {
                     if (history.isNotEmpty()) {
+                        if (history.size >= 2) history.removeAt(history.lastIndex)
                         position = history.removeAt(history.lastIndex)
                         selectedIndex = null
                         promotionChoices = emptyList()
                     }
                 },
-                enabled = history.isNotEmpty(),
+                enabled = history.isNotEmpty() && !isThinking,
                 modifier = Modifier.weight(1f)
             ) { Text("Urungkan") }
-            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f)) {
+            Button(onClick = { resetGame() }, enabled = !isThinking, modifier = Modifier.weight(1f)) {
                 Text("Permainan baru")
             }
         }
