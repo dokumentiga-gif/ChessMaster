@@ -18,7 +18,7 @@ Syarat selesai:
 - Struktur teknis dan strategi pengujian terdokumentasi.
 
 ## Tahap 2 — Fondasi proyek Android
-**Status: Belum dimulai**
+**Status: Fondasi kode tersedia; build dan verifikasi perangkat masih tertunda**
 
 Pekerjaan:
 - Buat proyek Kotlin Android dengan Jetpack Compose.
@@ -40,7 +40,7 @@ Kriteria selesai:
 - Mode pesawat tidak menghambat aplikasi.
 
 ## Tahap 3 — Mesin aturan catur
-**Status: Belum dimulai**
+**Status: Implementasi awal tersedia; pengujian lokal dan penyempurnaan masih berjalan**
 
 Pekerjaan:
 - Model bidak, kotak, langkah, dan posisi.
@@ -143,3 +143,5 @@ Kriteria selesai:
 **Wajib:** beranda, permainan standar melawan komputer, aturan lengkap, beberapa level AI, penyimpanan sesi lokal, dan fungsi offline.
 
 **Bisa menyusul:** jam catur, ekspor PGN, tema bidak tambahan, petunjuk lanjutan, impor PGN, dan analisis pascapermainan.
+
+Dokumentasi implementasi mesin aturan: [CHESS_ENGINE.md](CHESS_ENGINE.md).
