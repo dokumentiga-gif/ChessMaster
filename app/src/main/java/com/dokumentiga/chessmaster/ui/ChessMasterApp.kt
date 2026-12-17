@@ -94,6 +94,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+private enum class BoardPalette(val label: String, val light: Color, val dark: Color) {
+    CLASSIC("Biru klasik", Color(0xFFF4F8FF), Color(0xFF6B91C8)),
+    GREEN("Hijau", Color(0xFFEEEED2), Color(0xFF769656)),
+    WOOD("Kayu", Color(0xFFF0D9B5), Color(0xFFB58863))
+}
+
 private enum class ClockPreset(val minutes: Int) {
     THREE(3), FIVE(5), TEN(10), FIFTEEN(15);
     val durationMs: Long get() = minutes * 60_000L
@@ -114,12 +120,35 @@ private enum class AppDestination(val label: String) {
 
 @Composable
 fun ChessMasterApp() {
+    val context = LocalContext.current
+    val settings = remember(context) { context.getSharedPreferences("chessmaster_settings", Context.MODE_PRIVATE) }
+    var settingsLoaded by remember { mutableStateOf(false) }
+    var darkTheme by rememberSaveable { mutableStateOf(false) }
+    var boardPalette by rememberSaveable { mutableStateOf(BoardPalette.CLASSIC) }
+    var whiteAtBottom by rememberSaveable { mutableStateOf(true) }
+    var preferredDifficulty by rememberSaveable { mutableStateOf(AiDifficulty.MEDIUM) }
     var destination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
+    LaunchedEffect(Unit) {
+        darkTheme = settings.getBoolean("dark_theme", false)
+        boardPalette = BoardPalette.values().firstOrNull { it.name == settings.getString("board_palette", null) } ?: BoardPalette.CLASSIC
+        whiteAtBottom = settings.getBoolean("white_at_bottom", true)
+        preferredDifficulty = AiDifficulty.values().firstOrNull { it.name == settings.getString("preferred_difficulty", null) } ?: AiDifficulty.MEDIUM
+        settingsLoaded = true
+    }
+    LaunchedEffect(darkTheme, boardPalette, whiteAtBottom, preferredDifficulty, settingsLoaded) {
+        if (settingsLoaded) settings.edit()
+            .putBoolean("dark_theme", darkTheme)
+            .putString("board_palette", boardPalette.name)
+            .putBoolean("white_at_bottom", whiteAtBottom)
+            .putString("preferred_difficulty", preferredDifficulty.name)
+            .apply()
+    }
 
     BackHandler(enabled = destination != AppDestination.HOME) {
         destination = AppDestination.HOME
     }
 
+    com.dokumentiga.chessmaster.ui.theme.ChessMasterTheme(darkTheme = darkTheme) {
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -166,16 +195,76 @@ fun ChessMasterApp() {
                     onPlay = { destination = AppDestination.PLAY },
                     onTraining = { destination = AppDestination.TRAINING }
                 )
-                AppDestination.PLAY -> PlayScreen()
-                AppDestination.TRAINING -> TrainingScreen()
+                AppDestination.PLAY -> PlayScreen(preferredDifficulty, boardPalette, whiteAtBottom)
+                AppDestination.TRAINING -> TrainingScreen(boardPalette, whiteAtBottom)
                 AppDestination.HISTORY -> HistoryScreen()
-                AppDestination.SETTINGS -> SimpleInfoScreen(
-                    title = "Pengaturan",
-                    subtitle = "Atur pengalaman bermain ChessMaster.",
-                    detail = "Pilihan tema, suara, orientasi papan, dan tingkat komputer akan ditambahkan bertahap."
+                AppDestination.SETTINGS -> SettingsScreen(
+                    darkTheme, { darkTheme = it }, boardPalette, { boardPalette = it },
+                    whiteAtBottom, { whiteAtBottom = it }, preferredDifficulty, { preferredDifficulty = it }
                 )
             }
         }
+    }
+    }
+}
+
+
+@Composable
+private fun SettingsScreen(
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
+    boardPalette: BoardPalette,
+    onBoardPaletteChange: (BoardPalette) -> Unit,
+    whiteAtBottom: Boolean,
+    onWhiteAtBottomChange: (Boolean) -> Unit,
+    difficulty: AiDifficulty,
+    onDifficultyChange: (AiDifficulty) -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Pengaturan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Tema aplikasi", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!darkTheme) Button(onClick = { onDarkThemeChange(false) }, modifier = Modifier.weight(1f)) { Text("Terang") } else OutlinedButton(onClick = { onDarkThemeChange(false) }, modifier = Modifier.weight(1f)) { Text("Terang") }
+                    if (darkTheme) Button(onClick = { onDarkThemeChange(true) }, modifier = Modifier.weight(1f)) { Text("Gelap") } else OutlinedButton(onClick = { onDarkThemeChange(true) }, modifier = Modifier.weight(1f)) { Text("Gelap") }
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Warna papan", fontWeight = FontWeight.Bold)
+                BoardPalette.values().forEach { palette ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onBoardPaletteChange(palette) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.size(width = 48.dp, height = 24.dp).clip(RoundedCornerShape(4.dp))) {
+                                Box(Modifier.weight(1f).fillMaxSize().background(palette.light))
+                                Box(Modifier.weight(1f).fillMaxSize().background(palette.dark))
+                            }
+                            Text(palette.label)
+                        }
+                        if (boardPalette == palette) Text("Dipilih", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text("Orientasi papan", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (whiteAtBottom) Button(onClick = { onWhiteAtBottomChange(true) }, modifier = Modifier.weight(1f)) { Text("Putih di bawah") } else OutlinedButton(onClick = { onWhiteAtBottomChange(true) }, modifier = Modifier.weight(1f)) { Text("Putih di bawah") }
+                    if (!whiteAtBottom) Button(onClick = { onWhiteAtBottomChange(false) }, modifier = Modifier.weight(1f)) { Text("Hitam di bawah") } else OutlinedButton(onClick = { onWhiteAtBottomChange(false) }, modifier = Modifier.weight(1f)) { Text("Hitam di bawah") }
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Level komputer untuk permainan baru", fontWeight = FontWeight.Bold)
+                AiDifficulty.values().forEach { level ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onDifficultyChange(level) }.padding(vertical = 8.dp, horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(level.label)
+                        if (difficulty == level) Text("Dipilih", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        Text("Pengaturan tersimpan otomatis di perangkat.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -297,7 +386,7 @@ private fun QuickAction(
 }
 
 @Composable
-private fun PlayScreen() {
+private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalette, whiteAtBottom: Boolean) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("chessmaster_session", Context.MODE_PRIVATE) }
     var position by remember { mutableStateOf(Position.initial()) }
@@ -306,7 +395,8 @@ private fun PlayScreen() {
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var promotionChoices by remember { mutableStateOf<List<Move>>(emptyList()) }
     var isThinking by remember { mutableStateOf(false) }
-    var difficulty by rememberSaveable { mutableStateOf(AiDifficulty.MEDIUM) }
+    var difficulty by rememberSaveable { mutableStateOf(initialDifficulty) }
+    LaunchedEffect(initialDifficulty) { difficulty = initialDifficulty }
     var clockPreset by rememberSaveable { mutableStateOf(ClockPreset.FIVE) }
     var whiteTimeMs by rememberSaveable { mutableStateOf(ClockPreset.FIVE.durationMs) }
     var blackTimeMs by rememberSaveable { mutableStateOf(ClockPreset.FIVE.durationMs) }
@@ -586,9 +676,9 @@ private fun PlayScreen() {
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(12.dp))
         ) {
-            for (rank in 7 downTo 0) {
+            for (rank in if (whiteAtBottom) 7 downTo 0 else 0..7) {
                 Row(modifier = Modifier.weight(1f)) {
-                    for (file in 0..7) {
+                    for (file in if (whiteAtBottom) 0..7 else 7 downTo 0) {
                         val square = Square(rank * 8 + file)
                         val piece = position[square]
                         val isLight = (rank + file) % 2 == 0
@@ -596,8 +686,8 @@ private fun PlayScreen() {
                         val isTarget = square.index in legalTargets
                         val squareColor = when {
                             isSelected -> Color(0xFFFFD66B)
-                            isLight -> Color(0xFFF4F8FF)
-                            else -> Color(0xFF6B91C8)
+                            isLight -> boardPalette.light
+                            else -> boardPalette.dark
                         }
                         Box(
                             modifier = Modifier
@@ -970,7 +1060,7 @@ private fun AnalysisScreen(archive: GameArchive, onBack: () -> Unit) {
 
 
 @Composable
-private fun TrainingScreen() {
+private fun TrainingScreen(boardPalette: BoardPalette, whiteAtBottom: Boolean) {
     var puzzleIndex by rememberSaveable { mutableStateOf(0) }
     var position by remember { mutableStateOf(Fen.parse(ChessPuzzleCatalog.puzzles[0].fen)) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
@@ -1041,9 +1131,9 @@ private fun TrainingScreen() {
             fontWeight = FontWeight.Bold
         )
         Column(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
-            for (rank in 7 downTo 0) {
+            for (rank in if (whiteAtBottom) 7 downTo 0 else 0..7) {
                 Row(modifier = Modifier.weight(1f)) {
-                    for (file in 0..7) {
+                    for (file in if (whiteAtBottom) 0..7 else 7 downTo 0) {
                         val square = Square(rank * 8 + file)
                         val piece = position[square]
                         val light = (rank + file) % 2 == 0
@@ -1051,7 +1141,7 @@ private fun TrainingScreen() {
                         val isTarget = square.index in targets
                         Box(
                             modifier = Modifier.weight(1f).fillMaxSize()
-                                .background(when { isSelected -> Color(0xFFFFD66B); light -> Color(0xFFF4F8FF); else -> Color(0xFF6B91C8) })
+                                .background(when { isSelected -> Color(0xFFFFD66B); light -> boardPalette.light; else -> boardPalette.dark })
                                 .clickable { tapSquare(square) },
                             contentAlignment = Alignment.Center
                         ) {
