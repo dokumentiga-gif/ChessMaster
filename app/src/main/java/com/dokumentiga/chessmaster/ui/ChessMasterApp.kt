@@ -166,11 +166,7 @@ fun ChessMasterApp() {
                     onTraining = { destination = AppDestination.TRAINING }
                 )
                 AppDestination.PLAY -> PlayScreen()
-                AppDestination.TRAINING -> SimpleInfoScreen(
-                    title = "Ruang Latihan",
-                    subtitle = "Tempat belajar strategi dan memahami gerakan setiap bidak.",
-                    detail = "Materi latihan dan petunjuk langkah akan dibuat pada tahap fitur permainan."
-                )
+                AppDestination.TRAINING -> TrainingScreen()
                 AppDestination.HISTORY -> HistoryScreen()
                 AppDestination.SETTINGS -> SimpleInfoScreen(
                     title = "Pengaturan",
@@ -968,6 +964,131 @@ private fun AnalysisScreen(archive: GameArchive, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun TrainingScreen() {
+    var puzzleIndex by rememberSaveable { mutableStateOf(0) }
+    var position by remember { mutableStateOf(Fen.parse(ChessPuzzleCatalog.puzzles[0].fen)) }
+    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    var solved by remember { mutableStateOf(false) }
+    var wrongMove by remember { mutableStateOf(false) }
+    var showHint by remember { mutableStateOf(false) }
+    val puzzle = ChessPuzzleCatalog.puzzles[puzzleIndex]
+    val selected = selectedIndex?.let { Square(it) }
+    val legalMoves = selected?.let { ChessEngine.legalMovesFrom(position, it) }.orEmpty()
+    val targets = legalMoves.map { it.to.index }.toSet()
+
+    fun loadPuzzle(index: Int) {
+        puzzleIndex = index.coerceIn(0, ChessPuzzleCatalog.puzzles.lastIndex)
+        position = Fen.parse(ChessPuzzleCatalog.puzzles[puzzleIndex].fen)
+        selectedIndex = null
+        solved = false
+        wrongMove = false
+        showHint = false
+    }
+
+    fun tapSquare(square: Square) {
+        if (solved) return
+        val piece = position[square]
+        val candidates = selected?.let { from ->
+            ChessEngine.legalMovesFrom(position, from).filter { it.to == square }
+        }.orEmpty()
+        if (candidates.isNotEmpty()) {
+            val move = candidates.firstOrNull { it.promotion == null } ?: candidates.first()
+            if (move.toString() == puzzle.solutionUci) {
+                position = ChessEngine.play(position, move)
+                solved = ChessEngine.status(position) == GameStatus.CHECKMATE
+                wrongMove = !solved
+            } else {
+                wrongMove = true
+            }
+            selectedIndex = null
+        } else if (piece?.side == position.sideToMove) {
+            selectedIndex = square.index
+            wrongMove = false
+        } else {
+            selectedIndex = null
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("Latihan taktik", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Puzzle offline • ${puzzleIndex + 1}/${ChessPuzzleCatalog.puzzles.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = { loadPuzzle((puzzleIndex + 1) % ChessPuzzleCatalog.puzzles.size) }) { Text("Lewati") }
+        }
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(puzzle.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(puzzle.category, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Text(puzzle.instruction, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Text(
+            when { solved -> "Benar! Skakmat ditemukan."; wrongMove -> "Belum tepat. Coba langkah lain."; else -> "Giliran Putih — pilih bidak, lalu kotak tujuan." },
+            color = if (solved) MaterialTheme.colorScheme.primary else if (wrongMove) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold
+        )
+        Column(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
+            for (rank in 7 downTo 0) {
+                Row(modifier = Modifier.weight(1f)) {
+                    for (file in 0..7) {
+                        val square = Square(rank * 8 + file)
+                        val piece = position[square]
+                        val light = (rank + file) % 2 == 0
+                        val isSelected = selectedIndex == square.index
+                        val isTarget = square.index in targets
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxSize()
+                                .background(when { isSelected -> Color(0xFFFFD66B); light -> Color(0xFFF4F8FF); else -> Color(0xFF6B91C8) })
+                                .clickable { tapSquare(square) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isTarget && piece == null) {
+                                Box(modifier = Modifier.size(11.dp).clip(CircleShape).background(Color(0xFF2766A8).copy(alpha = 0.55f)))
+                            }
+                            if (piece != null) {
+                                val symbol = when (piece.type) {
+                                    PieceType.KING -> if (piece.side == Side.WHITE) "♔" else "♚"
+                                    PieceType.QUEEN -> if (piece.side == Side.WHITE) "♕" else "♛"
+                                    PieceType.ROOK -> if (piece.side == Side.WHITE) "♖" else "♜"
+                                    PieceType.BISHOP -> if (piece.side == Side.WHITE) "♗" else "♝"
+                                    PieceType.KNIGHT -> if (piece.side == Side.WHITE) "♘" else "♞"
+                                    PieceType.PAWN -> if (piece.side == Side.WHITE) "♙" else "♟"
+                                }
+                                Text(symbol, fontSize = 30.sp, color = if (piece.side == Side.WHITE) Color(0xFF1565C0) else Color(0xFF17263A), fontWeight = FontWeight.Bold)
+                            }
+                            if (file == 0) Text((rank + 1).toString(), modifier = Modifier.align(Alignment.TopStart).padding(2.dp), fontSize = 9.sp, color = if (light) Color(0xFF45617F) else Color.White)
+                            if (rank == 0) Text(('a'.code + file).toChar().toString(), modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp), fontSize = 9.sp, color = if (light) Color(0xFF45617F) else Color.White)
+                        }
+                    }
+                }
+            }
+        }
+        if (showHint) Text("Petunjuk: ${puzzle.hint}", modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+        if (solved) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Penjelasan", fontWeight = FontWeight.Bold)
+                    Text(puzzle.explanation, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { showHint = true }, enabled = !showHint && !solved, modifier = Modifier.weight(1f)) { Text("Petunjuk") }
+            Button(onClick = { loadPuzzle((puzzleIndex + 1) % ChessPuzzleCatalog.puzzles.size) }, enabled = solved || puzzleIndex < ChessPuzzleCatalog.puzzles.lastIndex, modifier = Modifier.weight(1f)) { Text("Puzzle berikutnya") }
+        }
+        Text("Semua puzzle diproses di perangkat. Tidak perlu koneksi internet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
