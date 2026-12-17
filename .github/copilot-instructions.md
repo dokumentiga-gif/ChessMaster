@@ -26,7 +26,7 @@
    - ./gradlew --no-daemon assembleDebug
    - ./gradlew --no-daemon clean testDebugUnitTest assembleDebug
 5. Fix genuine compile errors and failing tests without broad refactors or feature additions. For chess engine failures, preserve legal-move correctness and add focused regression tests.
-6. Ensure GitHub Actions workflow `.github/workflows/android-ci.yml` runs on pushes, pull requests, and manual dispatch; builds with JDK 17 and Android SDK Platform 37; runs unit tests; and uploads the debug APK.
+6. Ensure GitHub Actions workflow `.github/workflows/android-ci.yml` runs on pushes, pull requests, and manual dispatch; builds with JDK 17 and the Android SDK Platform matching `compileSdk`; runs unit tests; and uploads the debug APK.
 7. Once the wrapper is complete and verified, update the workflow to use `./gradlew` rather than a separately installed Gradle CLI.
 8. Review the final diff for accidental generated files, secrets, permission changes, and unrelated edits.
 

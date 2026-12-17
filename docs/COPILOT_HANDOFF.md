@@ -10,7 +10,7 @@ Repository: https://github.com/dokumentiga-gif/ChessMaster
 
 - Android application written in Kotlin with Jetpack Compose and Material 3.
 - Application ID / namespace: `com.dokumentiga.chessmaster`.
-- minSdk 24, compileSdk 37, targetSdk 37.
+- minSdk 24, compileSdk 36, targetSdk 36.
 - Java and Kotlin bytecode target: 17.
 - Gradle distribution configured as 9.9.3.
 - Android Gradle Plugin 9.6.0; Kotlin 2.5.0; Compose BOM 2026.12.00; Room 2.8.5; KSP 2.3.4.
@@ -21,7 +21,7 @@ Repository: https://github.com/dokumentiga-gif/ChessMaster
 
 ## Work already prepared in this repository
 
-- `.github/workflows/android-ci.yml`: CI workflow that installs JDK 17 and Android SDK Platform 37, uses Gradle 9.9.3 directly while the wrapper is incomplete, runs unit tests plus debug APK compilation, and uploads the APK.
+- `.github/workflows/android-ci.yml`: CI workflow that installs JDK 17 and Android SDK Platform 36, uses the committed Gradle Wrapper, runs unit tests plus debug APK compilation, and uploads the APK.
 - `.github/copilot-instructions.md`: repository-wide Copilot instructions and task boundaries.
 - This document: handoff checklist and acceptance criteria.
 
