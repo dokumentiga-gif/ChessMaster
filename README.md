@@ -16,6 +16,11 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - **Bertahap:** setiap tahap mempunyai keluaran dan kriteria selesai.
 - **Privasi:** tidak perlu akun dan tidak mengirim data permainan ke server.
 
+## Fitur yang tersedia dalam implementasi awal
+
+- Mode latihan offline dengan tiga puzzle skakmat satu langkah, petunjuk, pemeriksaan jawaban, dan penjelasan.
+- Bermain melawan komputer, jam catur, arsip lokal, replay, analisis, dan ekspor PGN (implementasi awal; verifikasi build masih diperlukan).
+
 ## Fitur yang direncanakan
 
 - Bermain melawan komputer dengan tingkat kesulitan bertahap.
@@ -61,6 +66,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - [Ekspor PGN](docs/PGN_EXPORT.md)
 - [Replay pertandingan](docs/GAME_REPLAY.md)
 - [Analisis pertandingan](docs/GAME_ANALYSIS.md)
+- [Mode latihan offline](docs/TRAINING_MODE.md)
 
 ## Batasan versi awal
 
