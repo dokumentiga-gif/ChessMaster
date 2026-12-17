@@ -2,11 +2,11 @@
 
 **ChessMaster** adalah game catur Android modern, ringan, dan sepenuhnya offline. Pemain dapat berlatih atau bermain melawan komputer tanpa akun, server, maupun koneksi internet.
 
-> Status proyek: **Implementasi bertahap hingga Tahap 18 tersedia di repository; build dan QA perangkat masih perlu dilakukan**. Build Android, pengujian perangkat, dan QA menyeluruh masih perlu dilakukan.
+> Status proyek: **Implementasi bertahap hingga Tahap 19 tersedia di repository; build dan QA perangkat masih perlu dilakukan**. Build Android, pengujian perangkat, dan QA menyeluruh masih perlu dilakukan.
 
 ## Visi
 
-Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang jelas, kontrol sentuh yang intuitif, aturan catur yang benar, lawan komputer dengan beberapa tingkat kesulitan, pencarian AI dengan Transposition Table dan Quiescence Search, serta penyimpanan lokal.
+Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang jelas, kontrol sentuh yang intuitif, aturan catur yang benar, lawan komputer dengan beberapa tingkat kesulitan, pencarian AI dengan Transposition Table, Quiescence Search, batas waktu berpikir, Killer Moves, dan History Heuristic, serta penyimpanan lokal.
 
 ## Prinsip utama
 
