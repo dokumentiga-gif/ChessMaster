@@ -17,3 +17,8 @@ Room keeps the newest 5,000 records. The database is local and works offline. Se
 ## Validation
 
 The source includes Room DAO/database implementation and a transactional legacy import path. Android Gradle sync, KSP code generation, instrumentation tests, and device migration tests still need to be run in Android Studio.
+
+
+## Operasi arsip
+
+Repository menyediakan penghapusan berdasarkan ID dan penghapusan seluruh baris arsip. Penghapusan seluruh arsip tidak menghapus pengaturan atau sesi aktif dan tidak mengulang migrasi JSON lama. Lihat [panduan pengelolaan arsip](ARCHIVE_MANAGEMENT.md).
