@@ -452,6 +452,8 @@ private fun PlayScreen() {
                             moveCount = movesSnapshot.size,
                             pgn = pgn,
                             finalFen = Fen.write(position),
+                            initialFen = initialFen,
+                            movesUci = movesSnapshot,
                             difficulty = difficulty.label,
                             clockMinutes = clockPreset.minutes
                         )
@@ -756,6 +758,7 @@ private fun HistoryScreen() {
     }
     var archives by remember { mutableStateOf(GameArchiveStore.load(preferences)) }
     var selectedArchive by remember { mutableStateOf<GameArchive?>(null) }
+    var replayArchive by remember { mutableStateOf<GameArchive?>(null) }
     var pendingPgn by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/x-chess-pgn")
@@ -771,62 +774,73 @@ private fun HistoryScreen() {
         pendingPgn = null
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Riwayat Pertandingan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(
-            "Maksimal 100 pertandingan selesai disimpan secara lokal.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (replayArchive != null) {
+        ReplayScreen(
+            archive = replayArchive!!,
+            onBack = { replayArchive = null }
         )
-        if (archives.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("♟", fontSize = 42.sp, color = MaterialTheme.colorScheme.primary)
-                    Text("Belum ada pertandingan selesai", fontWeight = FontWeight.Bold)
-                    Text("Selesaikan pertandingan melawan komputer untuk menyimpan arsip.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Riwayat Pertandingan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Maksimal 100 pertandingan selesai disimpan secara lokal.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (archives.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("♟", fontSize = 42.sp, color = MaterialTheme.colorScheme.primary)
+                        Text("Belum ada pertandingan selesai", fontWeight = FontWeight.Bold)
+                        Text("Selesaikan pertandingan melawan komputer untuk menyimpan arsip.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-            }
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(archives, key = { it.id }) { archive ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(archives, key = { it.id }) { archive ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Pemain vs ChessMaster", fontWeight = FontWeight.Bold)
-                                Text(archive.result, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                            }
-                            Text(
-                                SimpleDateFormat("dd MMM yyyy • HH:mm", Locale.getDefault()).format(Date(archive.playedAt)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                "${archive.moveCount} langkah bidak • AI ${archive.difficulty} • ${archive.clockMinutes} menit",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(archive.termination, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { selectedArchive = archive }) { Text("Detail") }
-                                Button(onClick = {
-                                    pendingPgn = archive.pgn
-                                    exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
-                                }) { Text("Ekspor PGN") }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Pemain vs ChessMaster", fontWeight = FontWeight.Bold)
+                                    Text(archive.result, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                }
+                                Text(
+                                    SimpleDateFormat("dd MMM yyyy • HH:mm", Locale.getDefault()).format(Date(archive.playedAt)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "${archive.moveCount} langkah bidak • AI ${archive.difficulty} • ${archive.clockMinutes} menit",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(archive.termination, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { selectedArchive = archive }) { Text("Detail") }
+                                    Button(
+                                        onClick = { replayArchive = archive },
+                                        enabled = archive.initialFen.isNotBlank() && archive.movesUci.size == archive.moveCount
+                                    ) { Text("Replay") }
+                                    OutlinedButton(onClick = {
+                                        pendingPgn = archive.pgn
+                                        exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
+                                    }) { Text("Ekspor PGN") }
+                                }
                             }
                         }
                     }
@@ -860,6 +874,112 @@ private fun HistoryScreen() {
                 TextButton(onClick = { selectedArchive = null }) { Text("Tutup") }
             }
         )
+    }
+}
+
+@Composable
+private fun ReplayScreen(archive: GameArchive, onBack: () -> Unit) {
+    var ply by remember(archive.id) { mutableStateOf(0) }
+    val positions = remember(archive.id) {
+        runCatching { GameReplay.positions(archive.initialFen, archive.movesUci) }
+    }
+    val position = positions.getOrNull()?.getOrNull(ply)
+    val total = archive.movesUci.size
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Replay pertandingan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onBack) { Text("Kembali") }
+        }
+        Text(
+            "Pemain vs ChessMaster • ${archive.result}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (position == null) {
+            Text(
+                "Replay tidak dapat dibuka. Data langkah arsip ini tidak lengkap atau tidak valid.",
+                color = MaterialTheme.colorScheme.error
+            )
+        } else {
+            Text(
+                if (ply == 0) "Posisi awal" else "Setelah langkah ${(ply + 1) / 2}" +
+                    if (ply % 2 == 1) " • Putih" else " • Hitam",
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            ReplayBoard(position)
+            Text("${ply} / ${total} setengah-langkah", style = MaterialTheme.typography.labelLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(onClick = { ply = 0 }, enabled = ply > 0, modifier = Modifier.weight(1f)) { Text("Awal") }
+                OutlinedButton(onClick = { ply = (ply - 1).coerceAtLeast(0) }, enabled = ply > 0, modifier = Modifier.weight(1f)) { Text("‹ Sebelumnya") }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = { ply = (ply + 1).coerceAtMost(total) }, enabled = ply < total, modifier = Modifier.weight(1f)) { Text("Berikutnya ›") }
+                Button(onClick = { ply = total }, enabled = ply < total, modifier = Modifier.weight(1f)) { Text("Akhir") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplayBoard(position: Position) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(12.dp))
+    ) {
+        for (rank in 7 downTo 0) {
+            Row(modifier = Modifier.weight(1f)) {
+                for (file in 0..7) {
+                    val square = Square(rank * 8 + file)
+                    val piece = position[square]
+                    val isLight = (rank + file) % 2 == 0
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .background(if (isLight) Color(0xFFF4F8FF) else Color(0xFF6B91C8)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (piece != null) {
+                            val symbol = when (piece.type) {
+                                PieceType.KING -> if (piece.side == Side.WHITE) "♔" else "♚"
+                                PieceType.QUEEN -> if (piece.side == Side.WHITE) "♕" else "♛"
+                                PieceType.ROOK -> if (piece.side == Side.WHITE) "♖" else "♜"
+                                PieceType.BISHOP -> if (piece.side == Side.WHITE) "♗" else "♝"
+                                PieceType.KNIGHT -> if (piece.side == Side.WHITE) "♘" else "♞"
+                                PieceType.PAWN -> if (piece.side == Side.WHITE) "♙" else "♟"
+                            }
+                            Text(
+                                symbol,
+                                fontSize = 30.sp,
+                                color = if (piece.side == Side.WHITE) Color(0xFF1565C0) else Color(0xFF17263A),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
