@@ -1,6 +1,8 @@
 package com.dokumentiga.chessmaster.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
 import com.dokumentiga.chessmaster.chess.Square
 import com.dokumentiga.chessmaster.chess.Side
 import com.dokumentiga.chessmaster.chess.Position
@@ -249,20 +251,47 @@ private fun QuickAction(
 
 @Composable
 private fun PlayScreen() {
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("chessmaster_session", Context.MODE_PRIVATE) }
     var position by remember { mutableStateOf(Position.initial()) }
     val history = remember { mutableStateListOf<Position>() }
+    var sessionRestored by remember { mutableStateOf(false) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var promotionChoices by remember { mutableStateOf<List<Move>>(emptyList()) }
     var isThinking by remember { mutableStateOf(false) }
     var difficulty by rememberSaveable { mutableStateOf(AiDifficulty.MEDIUM) }
 
+    LaunchedEffect(Unit) {
+        val savedFen = preferences.getString("position_fen", null)
+        if (savedFen != null) {
+            runCatching { com.dokumentiga.chessmaster.chess.Fen.parse(savedFen) }.onSuccess { position = it }
+            preferences.getString("history_fen", "").orEmpty().split("\n").filter { it.isNotBlank() }.forEach { fen ->
+                runCatching { com.dokumentiga.chessmaster.chess.Fen.parse(fen) }.onSuccess { history.add(it) }
+            }
+        }
+        preferences.getString("difficulty", null)?.let { saved ->
+            AiDifficulty.values().firstOrNull { it.name == saved }?.let { difficulty = it }
+        }
+        sessionRestored = true
+    }
+
+    val historySnapshot = history.map { com.dokumentiga.chessmaster.chess.Fen.write(it) }
+    LaunchedEffect(position, historySnapshot, difficulty, sessionRestored) {
+        if (sessionRestored) {
+            preferences.edit()
+                .putString("position_fen", com.dokumentiga.chessmaster.chess.Fen.write(position))
+                .putString("history_fen", historySnapshot.joinToString("\n"))
+                .putString("difficulty", difficulty.name)
+                .apply()
+        }
+    }
     val selectedSquare = selectedIndex?.let { Square(it) }
     val movesFromSelection = selectedSquare?.let { ChessEngine.legalMovesFrom(position, it) }.orEmpty()
     val legalTargets = movesFromSelection.map { it.to.index }.toSet()
     val status = ChessEngine.status(position)
 
     LaunchedEffect(position, difficulty) {
-        if (position.sideToMove == Side.BLACK && status in listOf(GameStatus.PLAYING, GameStatus.CHECK)) {
+        if (sessionRestored && position.sideToMove == Side.BLACK && status in listOf(GameStatus.PLAYING, GameStatus.CHECK)) {
             isThinking = true
             val snapshot = position
             val result = withContext(Dispatchers.Default) { ChessAi.chooseMove(snapshot, difficulty) }
