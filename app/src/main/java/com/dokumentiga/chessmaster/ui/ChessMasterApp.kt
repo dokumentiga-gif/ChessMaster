@@ -28,6 +28,7 @@ import com.dokumentiga.chessmaster.chess.GameAnalyzer
 import com.dokumentiga.chessmaster.chess.GameAnalysisReport
 import com.dokumentiga.chessmaster.chess.PgnExporter
 import com.dokumentiga.chessmaster.chess.PgnMetadata
+import com.dokumentiga.chessmaster.chess.ChessPuzzleCatalog
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.material3.TextButton
