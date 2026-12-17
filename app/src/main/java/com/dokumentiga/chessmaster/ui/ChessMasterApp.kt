@@ -817,7 +817,7 @@ private fun HistoryScreen() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                "\${archive.moveCount} setengah-langkah • AI \${archive.difficulty} • \${archive.clockMinutes} menit",
+                                "${archive.moveCount} setengah-langkah • AI ${archive.difficulty} • ${archive.clockMinutes} menit",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(archive.termination, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -825,7 +825,7 @@ private fun HistoryScreen() {
                                 OutlinedButton(onClick = { selectedArchive = archive }) { Text("Detail") }
                                 Button(onClick = {
                                     pendingPgn = archive.pgn
-                                    exportLauncher.launch("ChessMaster-\${archive.playedAt}.pgn")
+                                    exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
                                 }) { Text("Ekspor PGN") }
                             }
                         }
@@ -841,8 +841,8 @@ private fun HistoryScreen() {
             title = { Text("Detail pertandingan") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Hasil: \${archive.result}")
-                    Text("Jumlah setengah-langkah: \${archive.moveCount}")
+                    Text("Hasil: ${archive.result}")
+                    Text("Jumlah setengah-langkah: ${archive.moveCount}")
                     Text("FEN akhir:", fontWeight = FontWeight.Bold)
                     Text(archive.finalFen, style = MaterialTheme.typography.bodySmall)
                     Text("PGN:", fontWeight = FontWeight.Bold)
@@ -853,7 +853,7 @@ private fun HistoryScreen() {
                 TextButton(onClick = {
                     pendingPgn = archive.pgn
                     selectedArchive = null
-                    exportLauncher.launch("ChessMaster-\${archive.playedAt}.pgn")
+                    exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
                 }) { Text("Ekspor PGN") }
             },
             dismissButton = {
