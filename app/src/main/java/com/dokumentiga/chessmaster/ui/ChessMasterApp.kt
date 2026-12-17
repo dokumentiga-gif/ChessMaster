@@ -3,9 +3,18 @@ package com.dokumentiga.chessmaster.ui
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -127,20 +136,23 @@ fun ChessMasterApp() {
     var boardPalette by rememberSaveable { mutableStateOf(BoardPalette.CLASSIC) }
     var whiteAtBottom by rememberSaveable { mutableStateOf(true) }
     var preferredDifficulty by rememberSaveable { mutableStateOf(AiDifficulty.MEDIUM) }
+    var moveSoundEnabled by rememberSaveable { mutableStateOf(true) }
     var destination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
     LaunchedEffect(Unit) {
         darkTheme = settings.getBoolean("dark_theme", false)
         boardPalette = BoardPalette.values().firstOrNull { it.name == settings.getString("board_palette", null) } ?: BoardPalette.CLASSIC
         whiteAtBottom = settings.getBoolean("white_at_bottom", true)
         preferredDifficulty = AiDifficulty.values().firstOrNull { it.name == settings.getString("preferred_difficulty", null) } ?: AiDifficulty.MEDIUM
+        moveSoundEnabled = settings.getBoolean("move_sound_enabled", true)
         settingsLoaded = true
     }
-    LaunchedEffect(darkTheme, boardPalette, whiteAtBottom, preferredDifficulty, settingsLoaded) {
+    LaunchedEffect(darkTheme, boardPalette, whiteAtBottom, preferredDifficulty, moveSoundEnabled, settingsLoaded) {
         if (settingsLoaded) settings.edit()
             .putBoolean("dark_theme", darkTheme)
             .putString("board_palette", boardPalette.name)
             .putBoolean("white_at_bottom", whiteAtBottom)
             .putString("preferred_difficulty", preferredDifficulty.name)
+            .putBoolean("move_sound_enabled", moveSoundEnabled)
             .apply()
     }
 
@@ -195,12 +207,13 @@ fun ChessMasterApp() {
                     onPlay = { destination = AppDestination.PLAY },
                     onTraining = { destination = AppDestination.TRAINING }
                 )
-                AppDestination.PLAY -> PlayScreen(preferredDifficulty, boardPalette, whiteAtBottom)
+                AppDestination.PLAY -> PlayScreen(preferredDifficulty, boardPalette, whiteAtBottom, moveSoundEnabled)
                 AppDestination.TRAINING -> TrainingScreen(boardPalette, whiteAtBottom)
                 AppDestination.HISTORY -> HistoryScreen()
                 AppDestination.SETTINGS -> SettingsScreen(
                     darkTheme, { darkTheme = it }, boardPalette, { boardPalette = it },
-                    whiteAtBottom, { whiteAtBottom = it }, preferredDifficulty, { preferredDifficulty = it }
+                    whiteAtBottom, { whiteAtBottom = it }, preferredDifficulty, { preferredDifficulty = it },
+                    moveSoundEnabled, { moveSoundEnabled = it }
                 )
             }
         }
@@ -218,7 +231,9 @@ private fun SettingsScreen(
     whiteAtBottom: Boolean,
     onWhiteAtBottomChange: (Boolean) -> Unit,
     difficulty: AiDifficulty,
-    onDifficultyChange: (AiDifficulty) -> Unit
+    onDifficultyChange: (AiDifficulty) -> Unit,
+    moveSoundEnabled: Boolean,
+    onMoveSoundChange: (Boolean) -> Unit
 ) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Pengaturan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -261,6 +276,16 @@ private fun SettingsScreen(
                         Text(level.label)
                         if (difficulty == level) Text("Dipilih", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Suara permainan", fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (moveSoundEnabled) "Suara langkah aktif" else "Suara langkah nonaktif")
+                    if (moveSoundEnabled) Button(onClick = { onMoveSoundChange(false) }) { Text("Matikan") }
+                    else OutlinedButton(onClick = { onMoveSoundChange(true) }) { Text("Nyalakan") }
                 }
             }
         }
@@ -386,11 +411,14 @@ private fun QuickAction(
 }
 
 @Composable
-private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalette, whiteAtBottom: Boolean) {
+private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalette, whiteAtBottom: Boolean, moveSoundEnabled: Boolean) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("chessmaster_session", Context.MODE_PRIVATE) }
     var position by remember { mutableStateOf(Position.initial()) }
     val history = remember { mutableStateListOf<Position>() }
+    val redoTurns = remember { mutableStateListOf<List<String>>() }
+    val toneGenerator = remember(context) { ToneGenerator(AudioManager.STREAM_MUSIC, 35) }
+    DisposableEffect(toneGenerator) { onDispose { toneGenerator.release() } }
     var sessionRestored by remember { mutableStateOf(false) }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     var promotionChoices by remember { mutableStateOf<List<Move>>(emptyList()) }
@@ -473,6 +501,10 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
     val legalTargets = movesFromSelection.map { it.to.index }.toSet()
     val status = remember(position) { ChessEngine.status(position) }
     val gameFinished = status !in listOf(GameStatus.PLAYING, GameStatus.CHECK)
+    val lastMove = playedMoves.lastOrNull()?.let { uci ->
+        runCatching { Square.parse(uci.substring(0, 2)) to Square.parse(uci.substring(2, 4)) }.getOrNull()
+    }
+    val checkedKingIndex = if (status == GameStatus.CHECK) position.board.indexOfFirst { it == com.dokumentiga.chessmaster.chess.Piece(position.sideToMove, PieceType.KING) } else -1
 
     LaunchedEffect(position.sideToMove, clockStarted, clockExpired, gameFinished, sessionRestored, isAppForeground) {
         if (sessionRestored && isAppForeground && clockStarted && !clockExpired && !gameFinished) {
@@ -503,6 +535,7 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
                 history.add(position)
                 playedMoves.add(result.move.toString())
                 position = ChessEngine.play(position, result.move)
+                if (moveSoundEnabled) toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 85)
             }
             isThinking = false
         }
@@ -563,7 +596,9 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
         if (!clockStarted) clockStarted = true
         history.add(position)
         playedMoves.add(move.toString())
+        redoTurns.clear()
         position = ChessEngine.play(position, move)
+        if (moveSoundEnabled) toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 85)
         selectedIndex = null
         promotionChoices = emptyList()
     }
@@ -571,6 +606,7 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
     fun resetGame() {
         position = Position.initial()
         history.clear()
+        redoTurns.clear()
         playedMoves.clear()
         initialFen = Fen.write(Position.initial())
         gameId = System.currentTimeMillis().toString()
@@ -688,11 +724,16 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
                         val isLight = (rank + file) % 2 == 0
                         val isSelected = selectedIndex == square.index
                         val isTarget = square.index in legalTargets
-                        val squareColor = when {
+                        val isLastMove = lastMove?.let { square == it.first || square == it.second } == true
+                        val isCheckedKing = square.index == checkedKingIndex
+                        val targetSquareColor = when {
                             isSelected -> Color(0xFFFFD66B)
+                            isCheckedKing -> Color(0xFFE57373)
+                            isLastMove -> Color(0xFFFFE082)
                             isLight -> boardPalette.light
                             else -> boardPalette.dark
                         }
+                        val squareColor by animateColorAsState(targetValue = targetSquareColor, animationSpec = tween(180), label = "square-highlight")
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -751,12 +792,23 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
                                     PieceType.KNIGHT -> if (piece.side == Side.WHITE) "♘" else "♞"
                                     PieceType.PAWN -> if (piece.side == Side.WHITE) "♙" else "♟"
                                 }
-                                Text(
-                                    symbol,
-                                    fontSize = 30.sp,
-                                    color = if (piece.side == Side.WHITE) Color(0xFF1565C0) else Color(0xFF17263A),
-                                    fontWeight = FontWeight.Bold
-                                )
+                                AnimatedContent(
+                                    targetState = piece,
+                                    transitionSpec = {
+                                        (fadeIn(tween(130)) + scaleIn(initialScale = 0.82f, animationSpec = tween(130))) togetherWith fadeOut(tween(90))
+                                    },
+                                    label = "piece-transition"
+                                ) { animatedPiece ->
+                                    val animatedSymbol = when (animatedPiece.type) {
+                                        PieceType.KING -> if (animatedPiece.side == Side.WHITE) "♔" else "♚"
+                                        PieceType.QUEEN -> if (animatedPiece.side == Side.WHITE) "♕" else "♛"
+                                        PieceType.ROOK -> if (animatedPiece.side == Side.WHITE) "♖" else "♜"
+                                        PieceType.BISHOP -> if (animatedPiece.side == Side.WHITE) "♗" else "♝"
+                                        PieceType.KNIGHT -> if (animatedPiece.side == Side.WHITE) "♘" else "♞"
+                                        PieceType.PAWN -> if (animatedPiece.side == Side.WHITE) "♙" else "♟"
+                                    }
+                                    Text(animatedSymbol, fontSize = 30.sp, color = if (animatedPiece.side == Side.WHITE) Color(0xFF1565C0) else Color(0xFF17263A), fontWeight = FontWeight.Bold)
+                                }
                             }
                             if (file == 0) {
                                 Text(
@@ -800,19 +852,38 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
             OutlinedButton(
                 onClick = {
                     if (history.isNotEmpty()) {
-                        if (history.size >= 2) {
-                            history.removeAt(history.lastIndex)
+                        val count = if (history.size >= 2 && playedMoves.size >= 2) 2 else 1
+                        val removed = playedMoves.takeLast(count)
+                        redoTurns.add(removed)
+                        repeat(count) {
+                            position = history.removeAt(history.lastIndex)
                             if (playedMoves.isNotEmpty()) playedMoves.removeAt(playedMoves.lastIndex)
                         }
-                        position = history.removeAt(history.lastIndex)
-                        if (playedMoves.isNotEmpty()) playedMoves.removeAt(playedMoves.lastIndex)
                         selectedIndex = null
                         promotionChoices = emptyList()
+                        clockExpired = false
                     }
                 },
-                enabled = history.isNotEmpty() && !isThinking && !clockExpired && !gameFinished,
+                enabled = history.isNotEmpty() && !isThinking && !clockExpired,
                 modifier = Modifier.weight(1f)
             ) { Text("Urungkan") }
+            OutlinedButton(
+                onClick = {
+                    if (redoTurns.isNotEmpty()) {
+                        val movesToRestore = redoTurns.removeAt(redoTurns.lastIndex)
+                        movesToRestore.forEach { uci ->
+                            val move = ChessEngine.legalMoves(position).firstOrNull { it.toString() == uci }
+                            if (move != null) {
+                                history.add(position)
+                                playedMoves.add(uci)
+                                position = ChessEngine.play(position, move)
+                            }
+                        }
+                    }
+                },
+                enabled = redoTurns.isNotEmpty() && !isThinking && !clockExpired,
+                modifier = Modifier.weight(1f)
+            ) { Text("Ulangi") }
             Button(onClick = { resetGame() }, enabled = !isThinking, modifier = Modifier.weight(1f)) {
                 Text("Permainan baru")
             }
