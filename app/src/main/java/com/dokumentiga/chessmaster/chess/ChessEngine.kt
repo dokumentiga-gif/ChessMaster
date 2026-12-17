@@ -238,7 +238,11 @@ object ChessEngine {
             if (occupant != null && occupant.side != side) {
                 addPawnDestination(from, target, promotionRank, out)
             } else if (target == position.enPassant) {
-                out += Move(from, target, isEnPassant = true)
+                val capturedRank = target.rank - direction
+                val capturedPawn = Square.of(target.file, capturedRank)?.let { position[it] }
+                if (capturedPawn == Piece(side.opposite(), PieceType.PAWN)) {
+                    out += Move(from, target, isEnPassant = true)
+                }
             }
         }
     }
