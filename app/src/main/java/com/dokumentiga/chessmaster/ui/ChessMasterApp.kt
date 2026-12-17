@@ -452,7 +452,7 @@ private fun PlayScreen() {
             }
             Text(
                 if (clockExpired) statusText else if (isThinking) "Komputer berpikir…" else statusText,
-                color = if (status == GameStatus.CHECK || status == GameStatus.CHECKMATE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                color = if (clockExpired || status == GameStatus.CHECK || status == GameStatus.CHECKMATE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.labelLarge
             )
