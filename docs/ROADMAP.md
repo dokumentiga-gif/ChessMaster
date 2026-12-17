@@ -110,6 +110,20 @@ Kriteria selesai:
 - Pengaturan diterapkan dan tersimpan.
 - Ekspor PGN dapat dibuka oleh pembaca PGN yang kompatibel.
 
+## Tahap 6B — Replay pertandingan
+**Status: Implementasi awal tersedia; build dan QA masih tertunda**
+
+Pekerjaan:
+- Simpan FEN awal dan urutan langkah UCI pada arsip baru.
+- Bangun ulang posisi replay dengan validasi langkah legal.
+- Tampilkan papan replay hanya-baca dengan kontrol awal, sebelumnya, berikutnya, dan akhir.
+- Pertahankan kompatibilitas arsip lama yang hanya memiliki PGN dan FEN akhir.
+
+Kriteria selesai:
+- Setiap posisi replay sama dengan posisi saat pertandingan dimainkan.
+- Langkah ilegal atau arsip rusak ditangani tanpa membuat aplikasi crash.
+- Replay dapat digunakan tanpa internet.
+
 ## Tahap 7 — QA, optimasi, dan rilis
 **Status: Belum dimulai**
 
@@ -153,3 +167,4 @@ Dokumentasi penyimpanan sesi: [LOCAL_SESSION_STORAGE.md](LOCAL_SESSION_STORAGE.m
 Dokumentasi jam catur: [OFFLINE_CHESS_CLOCK.md](OFFLINE_CHESS_CLOCK.md).
 Dokumentasi arsip lokal: [LOCAL_GAME_ARCHIVES.md](LOCAL_GAME_ARCHIVES.md).
 Dokumentasi ekspor PGN: [PGN_EXPORT.md](PGN_EXPORT.md).
+Dokumentasi replay pertandingan: [GAME_REPLAY.md](GAME_REPLAY.md).
