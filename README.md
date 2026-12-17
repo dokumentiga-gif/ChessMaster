@@ -2,7 +2,7 @@
 
 **ChessMaster** adalah game catur Android modern, ringan, dan sepenuhnya offline. Pemain dapat berlatih atau bermain melawan komputer tanpa akun, server, maupun koneksi internet.
 
-> Status proyek: **Implementasi bertahap hingga Tahap 15 tersedia di repository; build dan QA perangkat masih perlu dilakukan**. Build Android, pengujian perangkat, dan QA menyeluruh masih perlu dilakukan.
+> Status proyek: **Implementasi bertahap hingga Tahap 17 tersedia di repository; build dan QA perangkat masih perlu dilakukan**. Build Android, pengujian perangkat, dan QA menyeluruh masih perlu dilakukan.
 
 ## Visi
 
@@ -29,7 +29,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - Jam catur opsional.
 - Undo dan redo permainan, animasi bidak, sorotan langkah terakhir, dan suara langkah (implementasi awal tersedia).
 - Petunjuk langkah dan sorotan langkah legal.
-- Arsip hingga 100 pertandingan lokal, replay langkah demi langkah, analisis kualitas langkah, dan ekspor notasi PGN.
+- Arsip hingga 5.000 pertandingan lokal, replay langkah demi langkah, analisis kualitas langkah, dan ekspor dan berbagi notasi PGN, pencarian/filter, serta penghapusan arsip.
 - Tema terang/gelap (implementasi awal tersedia) dan ukuran papan yang nyaman.
 - Bahasa Indonesia sebagai bahasa awal; struktur siap untuk bahasa lain.
 
@@ -85,3 +85,8 @@ Dibuat sebagai fondasi pengembangan ChessMaster.
 ## Penyimpanan arsip (Room)
 
 Arsip pertandingan kini menggunakan database Room lokal dengan kapasitas hingga 5.000 pertandingan terbaru. Saat aplikasi pertama kali membuka atau menyimpan arsip setelah pembaruan, data JSON lama di SharedPreferences diimpor satu kali ke Room. Salinan JSON lama dipertahankan sebagai cadangan. Sesi aktif dan preferensi tetap tersimpan di SharedPreferences. Lihat [panduan database Room](docs/ROOM_ARCHIVE.md).
+
+
+## Pengelolaan arsip
+
+Riwayat pertandingan disimpan menggunakan Room hingga 5.000 pertandingan terbaru. Pengguna dapat mencari dan memfilter arsip, menghapus satu atau semua pertandingan, serta mengekspor atau membagikan PGN. Lihat [panduan pengelolaan arsip](docs/ARCHIVE_MANAGEMENT.md).
