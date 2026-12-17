@@ -12,6 +12,24 @@ enum class AiDifficulty(val label: String, val depth: Int, val nodeLimit: Int) {
 
 data class AiResult(val move: Move?, val nodes: Int, val completedDepth: Int)
 
+enum class MoveQuality(val label: String) {
+    BEST("Terbaik"),
+    EXCELLENT("Sangat bagus"),
+    GOOD("Bagus"),
+    INACCURACY("Kurang tepat"),
+    MISTAKE("Kesalahan"),
+    BLUNDER("Blunder")
+}
+
+data class MoveAnalysis(
+    val playedMove: Move,
+    val bestMove: Move,
+    val bestScore: Int,
+    val playedScore: Int,
+    val centipawnLoss: Int,
+    val quality: MoveQuality
+)
+
 object ChessAi {
     private const val MATE_SCORE = 100_000
     private val values = mapOf(
@@ -37,9 +55,43 @@ object ChessAi {
         return AiResult(best, search.nodes, completed)
     }
 
+    fun analyzeMove(
+        position: Position,
+        playedMove: Move,
+        difficulty: AiDifficulty = AiDifficulty.EASY
+    ): MoveAnalysis {
+        val accepted = ChessEngine.legalMoves(position).firstOrNull {
+            it.from == playedMove.from && it.to == playedMove.to && it.promotion == playedMove.promotion
+        } ?: throw IllegalArgumentException("Langkah analisis tidak legal: $playedMove")
+        val best = chooseMove(position, difficulty).move
+            ?: throw IllegalArgumentException("Tidak ada langkah legal untuk dianalisis")
+        val depth = difficulty.depth.coerceAtLeast(1)
+        val bestScore = Search(difficulty.nodeLimit).scoreMove(position, best, depth)
+        val playedScore = Search(difficulty.nodeLimit).scoreMove(position, accepted, depth)
+        val loss = (bestScore - playedScore).coerceAtLeast(0)
+        val quality = when {
+            accepted == best && loss <= 10 -> MoveQuality.BEST
+            loss <= 20 -> MoveQuality.EXCELLENT
+            loss <= 50 -> MoveQuality.GOOD
+            loss <= 100 -> MoveQuality.INACCURACY
+            loss <= 200 -> MoveQuality.MISTAKE
+            else -> MoveQuality.BLUNDER
+        }
+        return MoveAnalysis(accepted, best, bestScore, playedScore, loss, quality)
+    }
+
     private class Search(private val nodeLimit: Int) {
         var nodes = 0
             private set
+
+        fun scoreMove(position: Position, move: Move, depth: Int): Int {
+            val next = ChessEngine.applyGeneratedMove(position, move)
+            return try {
+                -negamax(next, depth - 1, -MATE_SCORE, MATE_SCORE, 1)
+            } catch (_: SearchLimitReached) {
+                -evaluate(next)
+            }
+        }
 
         fun root(position: Position, depth: Int): Pair<Move, Int> {
             var alpha = -MATE_SCORE
