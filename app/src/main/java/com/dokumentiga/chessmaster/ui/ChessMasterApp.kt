@@ -40,6 +40,7 @@ import com.dokumentiga.chessmaster.chess.PgnMetadata
 import com.dokumentiga.chessmaster.chess.ChessPuzzleCatalog
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
@@ -1017,7 +1018,7 @@ private fun HistoryScreen() {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("♟", fontSize = 42.sp, color = MaterialTheme.colorScheme.primary)
                         Text("Belum ada pertandingan selesai", fontWeight = FontWeight.Bold)
-                        Text("Selesaikan pertandingan melawan komputer untuk menyimpan arsip.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Mainkan pertandingan atau impor file PGN untuk mengisi arsip.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
@@ -1036,7 +1037,7 @@ private fun HistoryScreen() {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Pemain vs ChessMaster", fontWeight = FontWeight.Bold)
+                                    Text(if (archive.difficulty == "PGN") "Pertandingan impor" else "Pemain vs ChessMaster", fontWeight = FontWeight.Bold)
                                     Text(archive.result, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                 }
                                 Text(
