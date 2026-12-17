@@ -23,7 +23,7 @@ class PgnExporterTest {
 
     @Test
     fun exportsPromotionNotation() {
-        val position = Fen.parse("4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
+        val position = Fen.parse("8/P6k/8/8/8/8/8/4K3 w - - 0 1")
         val pgn = PgnExporter.export(
             position,
             listOf("a7a8q"),
