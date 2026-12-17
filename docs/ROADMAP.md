@@ -177,6 +177,25 @@ Kriteria selesai:
 
 Dokumentasi: [SETTINGS.md](SETTINGS.md).
 
+## Tahap 6F — Penyempurnaan papan dan kontrol
+**Status: Implementasi awal tersedia; build dan QA perangkat masih tertunda**
+
+Pekerjaan:
+- Sorotan kotak asal/tujuan langkah terakhir.
+- Penanda merah pada raja yang sedang skak.
+- Transisi warna kotak dan animasi masuk bidak saat posisi berubah.
+- Efek suara langkah yang dapat diaktifkan/nonaktifkan.
+- Kontrol redo yang bekerja berpasangan dengan undo giliran pemain/komputer.
+
+Kriteria selesai:
+- Sorotan selalu mengikuti langkah terakhir dari riwayat sesi.
+- Raja yang sedang skak terlihat jelas.
+- Suara dapat dimatikan dan preferensinya tersimpan lokal.
+- Undo/redo mengembalikan posisi dan daftar langkah secara konsisten.
+- Semua fitur bekerja offline.
+
+Dokumentasi: [BOARD_POLISH.md](BOARD_POLISH.md).
+
 ## Tahap 7 — QA, optimasi, dan rilis
 **Status: Belum dimulai**
 
@@ -226,3 +245,5 @@ Dokumentasi analisis pertandingan: [GAME_ANALYSIS.md](GAME_ANALYSIS.md).
 Dokumentasi mode latihan offline: [TRAINING_MODE.md](TRAINING_MODE.md).
 
 Dokumentasi pengaturan permainan: [SETTINGS.md](SETTINGS.md).
+
+Dokumentasi penyempurnaan papan: [BOARD_POLISH.md](BOARD_POLISH.md).
