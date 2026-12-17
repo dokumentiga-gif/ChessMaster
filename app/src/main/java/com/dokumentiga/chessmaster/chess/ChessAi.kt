@@ -88,7 +88,7 @@ object ChessAi {
                 val attacker = position[move.from]?.type
                 val victim = if (move.isEnPassant) PieceType.PAWN else position[move.to]?.type
                 (if (victim != null) 10_000 + (values[victim] ?: 0) - (values[attacker] ?: 0) / 10 else 0) +
-                    (values[move.promotion] ?: 0)
+                    (move.promotion?.let { values[it] } ?: 0)
             }
     }
 
