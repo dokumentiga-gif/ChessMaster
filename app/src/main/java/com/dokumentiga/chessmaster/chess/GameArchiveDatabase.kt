@@ -91,7 +91,6 @@ abstract class GameArchiveDatabase : RoomDatabase() {
 }
 
 object GameArchiveRepository {
-    private const val LEGACY_KEY = "game_archives"
     private const val MIGRATED_KEY = "game_archives_migrated_to_room"
     private const val MAX_ARCHIVES = 5000
 
@@ -104,7 +103,9 @@ object GameArchiveRepository {
             if (oldArchives.isNotEmpty()) {
                 database.gameArchiveDao().insertAll(oldArchives.map(GameArchiveEntity::fromArchive))
             }
-            preferences.edit().putBoolean(MIGRATED_KEY, true).commit()
+        }
+        check(preferences.edit().putBoolean(MIGRATED_KEY, true).commit()) {
+            "Status migrasi arsip tidak dapat disimpan."
         }
     }
 
