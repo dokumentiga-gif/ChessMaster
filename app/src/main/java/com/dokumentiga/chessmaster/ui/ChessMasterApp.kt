@@ -918,7 +918,7 @@ private fun AnalysisScreen(archive: GameArchive, onBack: () -> Unit) {
             Text("Analisis pertandingan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             TextButton(onClick = onBack) { Text("Kembali") }
         }
-        Text("Pemain vs ChessMaster • \${archive.result}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Pemain vs ChessMaster • ${archive.result}", color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
             error != null -> Text("Analisis gagal: $error", color = MaterialTheme.colorScheme.error)
             report == null -> {
@@ -930,9 +930,9 @@ private fun AnalysisScreen(archive: GameArchive, onBack: () -> Unit) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Ringkasan", fontWeight = FontWeight.Bold)
-                        Text("Langkah dianalisis: \${result.analyzedPlies} / \${result.totalPlies}")
-                        Text("Terbaik / sangat bagus: \${result.bestMoves}")
-                        Text("Kurang tepat: \${result.inaccuracies} • Kesalahan: \${result.mistakes} • Blunder: \${result.blunders}")
+                        Text("Langkah dianalisis: ${result.analyzedPlies} / ${result.totalPlies}")
+                        Text("Terbaik / sangat bagus: ${result.bestMoves}")
+                        Text("Kurang tepat: ${result.inaccuracies} • Kesalahan: ${result.mistakes} • Blunder: ${result.blunders}")
                     }
                 }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -947,7 +947,7 @@ private fun AnalysisScreen(archive: GameArchive, onBack: () -> Unit) {
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        "\${move.moveNumber}. \${if (move.side == Side.WHITE) "Putih" else "Hitam"} • \${move.playedUci}",
+                                        "${move.moveNumber}. ${if (move.side == Side.WHITE) "Putih" else "Hitam"} • ${move.playedUci}",
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(move.quality.label, color = when (move.quality) {
@@ -959,9 +959,9 @@ private fun AnalysisScreen(archive: GameArchive, onBack: () -> Unit) {
                                     }, fontWeight = FontWeight.Bold)
                                 }
                                 if (move.bestUci != move.playedUci) {
-                                    Text("Saran komputer: \${move.bestUci}", style = MaterialTheme.typography.bodySmall)
+                                    Text("Saran komputer: ${move.bestUci}", style = MaterialTheme.typography.bodySmall)
                                 }
-                                Text("Kehilangan evaluasi: \${move.centipawnLoss} cp", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Kehilangan evaluasi: ${move.centipawnLoss} cp", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
