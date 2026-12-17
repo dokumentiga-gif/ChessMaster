@@ -29,6 +29,6 @@ class ChessAiTest {
         assertTrue(result.nodes <= AiDifficulty.EASY.nodeLimit + 1)
         assertTrue(result.elapsedMillis >= 0)
         assertTrue(AiDifficulty.values().all { it.thinkTimeMillis > 0 })
-        assertTrue(AiDifficulty.values().zipWithNext().all { (a, b) -> a.thinkTimeMillis < b.thinkTimeMillis })
+        assertTrue(AiDifficulty.values().toList().zipWithNext().all { (a, b) -> a.thinkTimeMillis < b.thinkTimeMillis })
     }
 }
