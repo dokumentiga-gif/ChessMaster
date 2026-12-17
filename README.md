@@ -19,7 +19,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 ## Fitur yang tersedia dalam implementasi awal
 
 - Mode latihan offline dengan tiga puzzle skakmat satu langkah, petunjuk, pemeriksaan jawaban, dan penjelasan.
-- Bermain melawan komputer, jam catur, arsip lokal, replay, analisis, ekspor PGN, serta pengaturan tema, warna papan, orientasi, level AI, sorotan langkah terakhir/skak, animasi bidak, suara langkah, dan undo/redo (implementasi awal; verifikasi build masih diperlukan).
+- Bermain melawan komputer, jam catur, arsip lokal, replay, analisis, ekspor PGN, serta pengaturan tema, warna papan, orientasi, level AI, sorotan langkah terakhir/skak, animasi bidak, suara langkah, undo/redo, dan fondasi parsing impor PGN offline (implementasi awal; verifikasi build masih diperlukan).
 
 ## Fitur yang direncanakan
 
@@ -69,6 +69,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - [Mode latihan offline](docs/TRAINING_MODE.md)
 - [Pengaturan permainan](docs/SETTINGS.md)
 - [Penyempurnaan papan dan kontrol](docs/BOARD_POLISH.md)
+- [Impor PGN offline](docs/PGN_IMPORT.md)
 
 ## Batasan versi awal
 
