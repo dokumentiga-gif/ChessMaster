@@ -93,12 +93,12 @@ Kriteria selesai:
 - Batas waktu dihormati secara konsisten.
 
 ## Tahap 6 — Fitur pendukung
-**Status: Belum dimulai**
+**Status: Implementasi awal simpan/lanjutkan sesi aktif tersedia; verifikasi build dan QA masih tertunda**
 
 Pekerjaan:
 - Jam catur dan preset.
 - Riwayat lokal.
-- Simpan/lanjutkan permainan.
+- Simpan/lanjutkan permainan (satu sesi aktif terakhir, FEN + riwayat undo + level AI).
 - Ekspor PGN.
 - Petunjuk langkah.
 - Tema, suara, set bidak, orientasi, dan bahasa.
