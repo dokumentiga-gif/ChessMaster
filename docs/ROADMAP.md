@@ -196,6 +196,24 @@ Kriteria selesai:
 
 Dokumentasi: [BOARD_POLISH.md](BOARD_POLISH.md).
 
+## Tahap 14 — Fondasi impor PGN offline
+**Status: Parser dan unit test awal tersedia; integrasi UI dan verifikasi build masih tertunda**
+
+Pekerjaan:
+- Membaca tag PGN dan posisi awal FEN khusus.
+- Mengurai SAN menjadi UCI dengan validasi terhadap langkah legal mesin catur.
+- Mengabaikan komentar, NAG, dan variasi; mempertahankan jalur utama.
+- Menolak langkah ilegal atau ambigu.
+- Menyediakan metadata, posisi awal/akhir, hasil, dan urutan langkah untuk replay.
+
+Kriteria selesai:
+- PGN standar dan PGN dengan FEN dapat diproses.
+- Rokade, promosi, capture, skak, dan skakmat tervalidasi.
+- PGN rusak tidak menghasilkan posisi permainan yang tidak konsisten.
+- Pemilih dokumen Android dan penyimpanan arsip terintegrasi pada tahap UI lanjutan.
+
+Dokumentasi: [PGN_IMPORT.md](PGN_IMPORT.md).
+
 ## Tahap 7 — QA, optimasi, dan rilis
 **Status: Belum dimulai**
 
@@ -247,3 +265,4 @@ Dokumentasi mode latihan offline: [TRAINING_MODE.md](TRAINING_MODE.md).
 Dokumentasi pengaturan permainan: [SETTINGS.md](SETTINGS.md).
 
 Dokumentasi penyempurnaan papan: [BOARD_POLISH.md](BOARD_POLISH.md).
+Dokumentasi impor PGN: [PGN_IMPORT.md](PGN_IMPORT.md).
