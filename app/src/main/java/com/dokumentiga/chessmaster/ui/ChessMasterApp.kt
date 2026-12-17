@@ -32,7 +32,6 @@ import com.dokumentiga.chessmaster.chess.AiDifficulty
 import com.dokumentiga.chessmaster.chess.Fen
 import com.dokumentiga.chessmaster.chess.GameArchive
 import com.dokumentiga.chessmaster.chess.GameArchiveRepository
-import com.dokumentiga.chessmaster.chess.GameArchiveStore
 import com.dokumentiga.chessmaster.chess.GameReplay
 import com.dokumentiga.chessmaster.chess.GameAnalyzer
 import com.dokumentiga.chessmaster.chess.GameAnalysisReport
@@ -589,7 +588,7 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
                     )
                     archiveScope.launch {
                         runCatching { GameArchiveRepository.add(context, completedArchive) }
-                            .onSuccess { preferences.edit().putString("archived_game_id", gameId).apply() }
+                            .onSuccess { preferences.edit().putString("archived_game_id", completedArchive.id).apply() }
                     }
                 }
             }
@@ -923,9 +922,6 @@ private fun PlayScreen(initialDifficulty: AiDifficulty, boardPalette: BoardPalet
 @Composable
 private fun HistoryScreen() {
     val context = LocalContext.current
-    val preferences = remember(context) {
-        context.getSharedPreferences("chessmaster_session", Context.MODE_PRIVATE)
-    }
     var archives by remember { mutableStateOf<List<GameArchive>>(emptyList()) }
     LaunchedEffect(Unit) {
         runCatching { GameArchiveRepository.load(context) }.onSuccess { archives = it }
