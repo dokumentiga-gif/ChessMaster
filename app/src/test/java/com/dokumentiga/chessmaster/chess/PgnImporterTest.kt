@@ -19,12 +19,15 @@ class PgnImporterTest {
     }
 
     @Test fun importsFenAndPromotion() {
-        val game = PgnImporter.import(
-            """[FEN "7k/P7/8/8/8/8/8/7K w - - 0 1"]
+        val pgn = """[FEN "7k/P7/8/8/8/8/8/7K w - - 0 1"]
 [Result "*"]
 
 1. a8=Q *"""
-        )
+        val game = try {
+            PgnImporter.import(pgn)
+        } catch (error: IllegalArgumentException) {
+            throw AssertionError("Promotion PGN import failed: ${error.message}", error)
+        }
         assertEquals(listOf("a7a8q"), game.movesUci)
         assertEquals(PieceType.QUEEN, game.finalPosition[Square.parse("a8")]?.type)
     }

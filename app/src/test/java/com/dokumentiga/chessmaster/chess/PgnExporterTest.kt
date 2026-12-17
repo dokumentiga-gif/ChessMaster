@@ -34,6 +34,6 @@ class PgnExporterTest {
             )
         )
 
-        assertTrue(pgn.endsWith("1. a8=Q 1-0\n"))
+        assertTrue("Unexpected promotion PGN: $pgn", pgn.endsWith("1. a8=Q 1-0\n"))
     }
 }
