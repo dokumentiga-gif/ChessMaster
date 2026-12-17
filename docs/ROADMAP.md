@@ -97,7 +97,7 @@ Kriteria selesai:
 
 Pekerjaan:
 - Jam catur offline dengan preset 3, 5, 10, dan 15 menit; sisa waktu disimpan dan jam dijeda saat layar ditinggalkan atau aplikasi masuk background.
-- Arsip lokal hingga 100 pertandingan selesai, termasuk hasil, FEN akhir, level AI, dan PGN.
+- Arsip lokal hingga 5.000 pertandingan selesai, termasuk hasil, FEN akhir, level AI, dan PGN.
 - Simpan/lanjutkan permainan (satu sesi aktif terakhir, FEN + riwayat undo + level AI).
 - Ekspor file PGN melalui pemilih dokumen Android dengan notasi SAN.
 - Petunjuk langkah.
@@ -231,7 +231,7 @@ Kriteria selesai:
 - File PGN valid muncul di daftar riwayat dan dapat direplay.
 - File rusak atau langkah ilegal tidak disimpan.
 - Tidak memerlukan izin penyimpanan luas maupun koneksi internet.
-- Arsip impor mengikuti batas penyimpanan maksimal 100 pertandingan.
+- Arsip impor mengikuti batas penyimpanan maksimal 5.000 pertandingan.
 
 Dokumentasi: [PGN_IMPORT.md](PGN_IMPORT.md).
 
@@ -299,3 +299,16 @@ Dokumentasi impor PGN: [PGN_IMPORT.md](PGN_IMPORT.md).
 - [ ] Jalankan Gradle Sync, KSP code generation, unit/instrumentation tests, dan uji migrasi pada perangkat Android.
 
 Detail implementasi: [ROOM_ARCHIVE.md](ROOM_ARCHIVE.md).
+
+
+## Tahap 17 — Pengelolaan arsip pertandingan
+
+- [x] Pencarian arsip berdasarkan hasil, level, alasan akhir, dan notasi PGN.
+- [x] Filter Semua, Komputer, dan Impor PGN.
+- [x] Hapus satu pertandingan dengan dialog konfirmasi.
+- [x] Hapus seluruh arsip dengan dialog konfirmasi.
+- [x] Bagikan PGN melalui Android Sharesheet.
+- [x] Pertahankan ekspor PGN melalui pemilih dokumen.
+- [ ] Jalankan Gradle Sync, tes, dan QA pada perangkat; verifikasi pencarian, filter, berbagi, dan penghapusan.
+
+Dokumentasi: [ARCHIVE_MANAGEMENT.md](ARCHIVE_MANAGEMENT.md).
