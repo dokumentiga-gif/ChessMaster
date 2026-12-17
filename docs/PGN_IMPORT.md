@@ -6,4 +6,6 @@ Didukung: permainan standar, FEN awal khusus, rokade, promosi, capture, skak/ska
 
 Importer menolak langkah ilegal atau ambigu. Hasil parsing menyediakan metadata, posisi awal, urutan UCI, posisi akhir, dan hasil pertandingan.
 
-Batasan: belum ada pemilih dokumen Android atau penyimpanan langsung ke arsip; fitur ini adalah fondasi parsing dan validasi. PGN terkompresi dan anotasi kaya tidak didukung. Unit test tersedia tetapi harus dijalankan secara lokal di Android Studio/Gradle.
+Integrasi Android (Tahap 15): menu Riwayat menyediakan tombol Impor PGN melalui pemilih dokumen sistem. File dibaca secara lokal dengan batas ukuran 5 MB, divalidasi di mesin catur, lalu disimpan ke arsip lokal (maksimal 100 pertandingan). Pertandingan impor dapat dibuka melalui Replay dan Analisis seperti arsip biasa. Kesalahan format ditampilkan kepada pengguna tanpa menyimpan arsip yang gagal.
+
+Batasan: variasi tidak dimasukkan ke replay (hanya jalur utama), PGN terkompresi dan anotasi kaya tidak didukung. Unit test dan build Android tetap harus dijalankan secara lokal di Android Studio/Gradle.
