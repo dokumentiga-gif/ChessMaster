@@ -13,6 +13,8 @@ data class GameArchive(
     val pgn: String,
     val finalFen: String,
     val difficulty: String,
+    val initialFen: String = "",
+    val movesUci: List<String> = emptyList(),
     val clockMinutes: Int
 )
 
@@ -35,6 +37,11 @@ object GameArchiveStore {
                         pgn = item.optString("pgn"),
                         finalFen = item.optString("finalFen"),
                         difficulty = item.optString("difficulty"),
+                        initialFen = item.optString("initialFen"),
+                        movesUci = runCatching {
+                            val savedMoves = item.optJSONArray("movesUci") ?: JSONArray()
+                            (0 until savedMoves.length()).mapNotNull { savedMoves.optString(it).takeIf(String::isNotBlank) }
+                        }.getOrDefault(emptyList()),
                         clockMinutes = item.optInt("clockMinutes", 5)
                     )
                 )
@@ -56,6 +63,8 @@ object GameArchiveStore {
                     .put("pgn", item.pgn)
                     .put("finalFen", item.finalFen)
                     .put("difficulty", item.difficulty)
+                    .put("initialFen", item.initialFen)
+                    .put("movesUci", JSONArray(item.movesUci))
                     .put("clockMinutes", item.clockMinutes)
             )
         }
