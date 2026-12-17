@@ -197,7 +197,7 @@ Kriteria selesai:
 Dokumentasi: [BOARD_POLISH.md](BOARD_POLISH.md).
 
 ## Tahap 14 — Fondasi impor PGN offline
-**Status: Parser dan unit test awal tersedia; integrasi UI dan verifikasi build masih tertunda**
+**Status: Parser dan integrasi pemilih dokumen/arsip lokal tersedia; build dan QA masih tertunda**
 
 Pekerjaan:
 - Membaca tag PGN dan posisi awal FEN khusus.
@@ -210,7 +210,28 @@ Kriteria selesai:
 - PGN standar dan PGN dengan FEN dapat diproses.
 - Rokade, promosi, capture, skak, dan skakmat tervalidasi.
 - PGN rusak tidak menghasilkan posisi permainan yang tidak konsisten.
-- Pemilih dokumen Android dan penyimpanan arsip terintegrasi pada tahap UI lanjutan.
+- Pemilih dokumen Android membuka file PGN secara lokal.
+- File maksimal 5 MB diparse di background, divalidasi, dan disimpan ke arsip lokal.
+- Arsip impor dapat dibuka melalui Replay dan Analisis.
+
+Dokumentasi: [PGN_IMPORT.md](PGN_IMPORT.md).
+
+## Tahap 15 — Integrasi impor PGN di Android
+**Status: Implementasi tersedia; build dan QA perangkat masih tertunda**
+
+Pekerjaan:
+- Tombol Impor PGN pada layar Riwayat.
+- Pemilih dokumen Android menggunakan Storage Access Framework.
+- Pembacaan file lokal maksimal 5 MB dan parsing pada background dispatcher.
+- Validasi seluruh langkah sebelum arsip disimpan.
+- Simpan metadata, FEN awal/akhir, PGN asli, dan UCI moves ke arsip lokal.
+- Pesan sukses/gagal serta akses Replay dan Analisis dari arsip impor.
+
+Kriteria selesai:
+- File PGN valid muncul di daftar riwayat dan dapat direplay.
+- File rusak atau langkah ilegal tidak disimpan.
+- Tidak memerlukan izin penyimpanan luas maupun koneksi internet.
+- Arsip impor mengikuti batas penyimpanan maksimal 100 pertandingan.
 
 Dokumentasi: [PGN_IMPORT.md](PGN_IMPORT.md).
 
