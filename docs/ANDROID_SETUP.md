@@ -1,69 +1,84 @@
-# ChessMaster — Android Studio Setup
+# ChessMaster — Android Studio Setup and Build
 
-## Status Tahap 2
+## Project status at handoff
 
-Fondasi proyek Android telah ditambahkan ke repository. Tahap ini menyediakan konfigurasi Gradle, modul aplikasi, launcher Activity, tema Material 3, navigasi awal, dan placeholder layar.
+The initial implementation through Stage 19 is present in the repository. Feature development is paused. The immediate next task is compile verification and build stabilization by GitHub Copilot.
 
-**Penting:** mesin aturan catur dan AI belum dibuat. Papan pada layar Main adalah pratinjau visual, bukan permainan yang sudah dapat menerima langkah.
+**Important:** the project has not yet had a verified Android Studio Gradle Sync, unit-test run, debug APK build, or device QA. Do not treat source files being committed as proof that the app compiles.
 
-## Persyaratan pengembangan
+## Toolchain currently configured
 
-- Android Studio versi stabil yang mendukung Android Gradle Plugin 9.6.
-- JDK 17.
-- Android SDK Platform 37 dan Android SDK Build Tools yang sesuai.
-- Koneksi internet hanya diperlukan saat Gradle pertama kali mengunduh plugin/dependency. Setelah dependency tersedia lokal, aplikasi ChessMaster sendiri tidak memerlukan koneksi untuk bermain.
-
-Konfigurasi versi:
 - Android Gradle Plugin: 9.6.0
 - Gradle distribution: 9.9.3
-- Kotlin Compose compiler plugin: 2.5.0
+- Kotlin / Compose compiler plugin: 2.5.0
 - Compose BOM: 2026.12.00
+- Room: 2.8.5
+- KSP: 2.3.4
+- JDK: 17
 - compileSdk / targetSdk: 37
 - minSdk: 24 (Android 7.0)
+- Application ID: `com.dokumentiga.chessmaster`
 
-## Membuka proyek
+These versions are the repository's current configuration, not a claim that compatibility has already been verified. Copilot must validate them in a real Gradle build and document any required change.
 
-1. Clone atau unduh repository ChessMaster.
-2. Buka folder repository melalui Android Studio (Open).
-3. Pastikan Gradle JDK menggunakan JDK 17.
-4. Pastikan Android SDK Platform 37 terpasang melalui SDK Manager.
-5. Lakukan Gradle Sync.
-6. Pilih konfigurasi app dan jalankan pada emulator atau perangkat Android.
+## Gradle Wrapper status
 
-File `gradle-wrapper.properties` mengunci versi distribusi Gradle. Jika checkout belum memiliki skrip/berkas wrapper yang dihasilkan Android Studio, jalankan tugas Gradle **wrapper** dari instalasi Gradle lokal atau buat wrapper melalui Android Studio sebelum memakai `./gradlew`.
+At handoff time, `gradle/wrapper/gradle-wrapper.properties` exists and points to Gradle 9.9.3, but these files are missing:
+- `gradlew`
+- `gradlew.bat`
+- `gradle/wrapper/gradle-wrapper.jar`
 
-## Package
+GitHub Actions temporarily installs Gradle 9.9.3 directly and runs the Gradle CLI. Copilot's first build-readiness task is to generate and commit a genuine Gradle Wrapper using Gradle 9.9.3, verify it, and update CI to call `./gradlew`.
 
-`com.dokumentiga.chessmaster`
+## Open in Android Studio
 
-## Build dan test
+1. Clone or download this repository.
+2. Open the repository root folder in Android Studio.
+3. Set Gradle JDK to JDK 17.
+4. Install Android SDK Platform 37 using SDK Manager.
+5. Run Gradle Sync.
+6. Select the `app` run configuration and use an emulator or Android device.
 
-Dari terminal setelah wrapper tersedia:
+The first Gradle Sync requires internet access to download build plugins and dependencies. Once installed, the ChessMaster game itself is designed to work offline.
 
+## Commands after the wrapper is generated
+
+Linux/macOS:
 ```bash
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
+./gradlew --no-daemon testDebugUnitTest
+./gradlew --no-daemon assembleDebug
 ```
 
-Di Windows:
-
+Windows:
 ```bat
-gradlew.bat assembleDebug
-gradlew.bat testDebugUnitTest
+gradlew.bat --no-daemon testDebugUnitTest
+gradlew.bat --no-daemon assembleDebug
 ```
 
-## Batasan tahap ini
+Combined CI verification:
+```bash
+./gradlew --no-daemon clean testDebugUnitTest assembleDebug
+```
 
-- Tombol navigasi dan layar awal tersedia.
-- Layar Main hanya menampilkan susunan awal bidak.
-- Latihan, riwayat, dan pengaturan masih berupa placeholder.
-- Tidak ada INTERNET permission pada manifest.
-- Belum ada mesin aturan, penyimpanan pertandingan, maupun AI.
+## GitHub Actions
 
-## Kriteria selesai tahap 2
+Workflow: `.github/workflows/android-ci.yml`
 
-- Gradle Sync sukses pada Android Studio yang kompatibel.
-- Debug APK dapat dibangun dan dipasang.
-- Aplikasi dapat dibuka dan navigasi utama dapat digunakan.
-- Aplikasi tidak meminta akses jaringan.
-- Tema mengikuti pengaturan sistem.
+Triggers: push, pull request, and manual dispatch.
+
+Expected output: downloadable artifact named `chessmaster-debug-apk`, containing the debug APK when the workflow succeeds.
+
+## Offline and privacy constraints
+
+- The Android manifest intentionally does not declare `android.permission.INTERNET`.
+- Do not add a server, account system, analytics, ads, or network-dependent gameplay.
+- Build tools may use the network to download dependencies; this does not make the game online.
+
+## Remaining verification
+
+- Gradle Sync/configuration.
+- Complete JUnit suite.
+- Debug APK compilation and installation.
+- Emulator and physical-device smoke tests.
+- Performance, lifecycle, accessibility, and data-migration QA.
+- Release signing and AAB generation are later release tasks, not part of this compile-readiness handoff.
