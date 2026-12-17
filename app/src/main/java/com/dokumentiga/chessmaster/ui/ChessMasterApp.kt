@@ -295,7 +295,7 @@ private fun ChessBoardPreview(modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .aspectRatio(1f)
-                    .background(if (isLight) Color(0xFFF0D9B5) else Color(0xFFB58863)),
+                    .background(if (isLight) Color(0xFFF4F8FF) else Color(0xFF6B91C8)),
                 contentAlignment = Alignment.Center
             ) {
                 if (piece.isNotEmpty()) {
