@@ -393,6 +393,7 @@ private fun ClockDisplay(label: String, remainingMs: Long, active: Boolean) {
     }
 }
 
+@Composable
 private fun QuickAction(
     modifier: Modifier = Modifier,
     title: String,
