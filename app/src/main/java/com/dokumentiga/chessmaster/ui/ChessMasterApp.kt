@@ -24,6 +24,8 @@ import com.dokumentiga.chessmaster.chess.Fen
 import com.dokumentiga.chessmaster.chess.GameArchive
 import com.dokumentiga.chessmaster.chess.GameArchiveStore
 import com.dokumentiga.chessmaster.chess.GameReplay
+import com.dokumentiga.chessmaster.chess.GameAnalyzer
+import com.dokumentiga.chessmaster.chess.GameAnalysisReport
 import com.dokumentiga.chessmaster.chess.PgnExporter
 import com.dokumentiga.chessmaster.chess.PgnMetadata
 import androidx.compose.runtime.mutableStateListOf
@@ -760,6 +762,7 @@ private fun HistoryScreen() {
     var archives by remember { mutableStateOf(GameArchiveStore.load(preferences)) }
     var selectedArchive by remember { mutableStateOf<GameArchive?>(null) }
     var replayArchive by remember { mutableStateOf<GameArchive?>(null) }
+    var analysisArchive by remember { mutableStateOf<GameArchive?>(null) }
     var pendingPgn by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/x-chess-pgn")
@@ -775,7 +778,12 @@ private fun HistoryScreen() {
         pendingPgn = null
     }
 
-    if (replayArchive != null) {
+    if (analysisArchive != null) {
+        AnalysisScreen(
+            archive = analysisArchive!!,
+            onBack = { analysisArchive = null }
+        )
+    } else if (replayArchive != null) {
         ReplayScreen(
             archive = replayArchive!!,
             onBack = { replayArchive = null }
@@ -831,16 +839,19 @@ private fun HistoryScreen() {
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Text(archive.termination, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { selectedArchive = archive }) { Text("Detail") }
-                                    Button(
-                                        onClick = { replayArchive = archive },
-                                        enabled = archive.initialFen.isNotBlank() && archive.movesUci.size == archive.moveCount
-                                    ) { Text("Replay") }
-                                    OutlinedButton(onClick = {
-                                        pendingPgn = archive.pgn
-                                        exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
-                                    }) { Text("Ekspor PGN") }
+                                val replayAvailable = archive.initialFen.isNotBlank() && archive.movesUci.size == archive.moveCount
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(onClick = { selectedArchive = archive }) { Text("Detail") }
+                                        Button(onClick = { replayArchive = archive }, enabled = replayAvailable) { Text("Replay") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { analysisArchive = archive }, enabled = replayAvailable) { Text("Analisis") }
+                                        OutlinedButton(onClick = {
+                                            pendingPgn = archive.pgn
+                                            exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
+                                        }) { Text("Ekspor PGN") }
+                                    }
                                 }
                             }
                         }
@@ -875,6 +886,88 @@ private fun HistoryScreen() {
                 TextButton(onClick = { selectedArchive = null }) { Text("Tutup") }
             }
         )
+    }
+}
+
+
+@Composable
+private fun AnalysisScreen(archive: GameArchive, onBack: () -> Unit) {
+    var report by remember(archive.id) { mutableStateOf<GameAnalysisReport?>(null) }
+    var error by remember(archive.id) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(archive.id) {
+        val result = withContext(Dispatchers.Default) {
+            runCatching { GameAnalyzer.analyze(archive.initialFen, archive.movesUci) }
+        }
+        result.onSuccess { report = it }
+            .onFailure { error = it.message ?: "Data pertandingan tidak dapat dianalisis." }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Analisis pertandingan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onBack) { Text("Kembali") }
+        }
+        Text("Pemain vs ChessMaster • \${archive.result}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when {
+            error != null -> Text("Analisis gagal: $error", color = MaterialTheme.colorScheme.error)
+            report == null -> {
+                Text("Komputer sedang menilai setiap langkah…", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("Proses berlangsung di perangkat dan mungkin memerlukan waktu untuk pertandingan panjang.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            else -> {
+                val result = report!!
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Ringkasan", fontWeight = FontWeight.Bold)
+                        Text("Langkah dianalisis: \${result.analyzedPlies} / \${result.totalPlies}")
+                        Text("Terbaik / sangat bagus: \${result.bestMoves}")
+                        Text("Kurang tepat: \${result.inaccuracies} • Kesalahan: \${result.mistakes} • Blunder: \${result.blunders}")
+                    }
+                }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(result.moves, key = { it.plyIndex }) { move ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        "\${move.moveNumber}. \${if (move.side == Side.WHITE) "Putih" else "Hitam"} • \${move.playedUci}",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(move.quality.label, color = when (move.quality) {
+                                        com.dokumentiga.chessmaster.chess.MoveQuality.BEST,
+                                        com.dokumentiga.chessmaster.chess.MoveQuality.EXCELLENT,
+                                        com.dokumentiga.chessmaster.chess.MoveQuality.GOOD -> MaterialTheme.colorScheme.primary
+                                        com.dokumentiga.chessmaster.chess.MoveQuality.INACCURACY -> MaterialTheme.colorScheme.tertiary
+                                        else -> MaterialTheme.colorScheme.error
+                                    }, fontWeight = FontWeight.Bold)
+                                }
+                                if (move.bestUci != move.playedUci) {
+                                    Text("Saran komputer: \${move.bestUci}", style = MaterialTheme.typography.bodySmall)
+                                }
+                                Text("Kehilangan evaluasi: \${move.centipawnLoss} cp", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
