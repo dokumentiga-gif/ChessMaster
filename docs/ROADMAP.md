@@ -124,6 +124,24 @@ Kriteria selesai:
 - Langkah ilegal atau arsip rusak ditangani tanpa membuat aplikasi crash.
 - Replay dapat digunakan tanpa internet.
 
+## Tahap 6C — Analisis pertandingan
+**Status: Implementasi awal tersedia; build, test, dan tuning perangkat masih tertunda**
+
+Pekerjaan:
+- Evaluasi langkah yang dimainkan dibanding pilihan terbaik pencarian AI.
+- Klasifikasi langkah: terbaik, sangat bagus, bagus, kurang tepat, kesalahan, dan blunder.
+- Analisis seluruh setengah-langkah dari arsip pertandingan baru.
+- Tampilkan saran langkah dan kehilangan evaluasi dalam centipawn.
+- Jalankan pencarian di background thread dan tetap offline.
+
+Kriteria selesai:
+- Urutan langkah arsip divalidasi sebelum analisis.
+- Setiap langkah mendapat hasil atau analisis gagal ditangani dengan aman.
+- UI tetap responsif saat analisis berjalan.
+- Hasil dijelaskan sebagai estimasi dari pencarian ringan, bukan penilaian engine turnamen.
+
+Dokumentasi: [GAME_ANALYSIS.md](GAME_ANALYSIS.md).
+
 ## Tahap 7 — QA, optimasi, dan rilis
 **Status: Belum dimulai**
 
@@ -168,3 +186,4 @@ Dokumentasi jam catur: [OFFLINE_CHESS_CLOCK.md](OFFLINE_CHESS_CLOCK.md).
 Dokumentasi arsip lokal: [LOCAL_GAME_ARCHIVES.md](LOCAL_GAME_ARCHIVES.md).
 Dokumentasi ekspor PGN: [PGN_EXPORT.md](PGN_EXPORT.md).
 Dokumentasi replay pertandingan: [GAME_REPLAY.md](GAME_REPLAY.md).
+Dokumentasi analisis pertandingan: [GAME_ANALYSIS.md](GAME_ANALYSIS.md).
