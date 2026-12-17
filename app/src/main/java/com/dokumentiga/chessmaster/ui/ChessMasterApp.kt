@@ -747,6 +747,122 @@ private fun PlayScreen() {
         )
     }
 }
+
+@Composable
+private fun HistoryScreen() {
+    val context = LocalContext.current
+    val preferences = remember(context) {
+        context.getSharedPreferences("chessmaster_session", Context.MODE_PRIVATE)
+    }
+    var archives by remember { mutableStateOf(GameArchiveStore.load(preferences)) }
+    var selectedArchive by remember { mutableStateOf<GameArchive?>(null) }
+    var pendingPgn by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/x-chess-pgn")
+    ) { uri ->
+        val content = pendingPgn
+        if (uri != null && content != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    output.write(content.toByteArray(Charsets.UTF_8))
+                }
+            }
+        }
+        pendingPgn = null
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Riwayat Pertandingan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "Maksimal 100 pertandingan selesai disimpan secara lokal.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (archives.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("♟", fontSize = 42.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("Belum ada pertandingan selesai", fontWeight = FontWeight.Bold)
+                    Text("Selesaikan pertandingan melawan komputer untuk menyimpan arsip.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(archives, key = { it.id }) { archive ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Pemain vs ChessMaster", fontWeight = FontWeight.Bold)
+                                Text(archive.result, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            }
+                            Text(
+                                SimpleDateFormat("dd MMM yyyy • HH:mm", Locale.getDefault()).format(Date(archive.playedAt)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "\${archive.moveCount} setengah-langkah • AI \${archive.difficulty} • \${archive.clockMinutes} menit",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(archive.termination, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { selectedArchive = archive }) { Text("Detail") }
+                                Button(onClick = {
+                                    pendingPgn = archive.pgn
+                                    exportLauncher.launch("ChessMaster-\${archive.playedAt}.pgn")
+                                }) { Text("Ekspor PGN") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    selectedArchive?.let { archive ->
+        AlertDialog(
+            onDismissRequest = { selectedArchive = null },
+            title = { Text("Detail pertandingan") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Hasil: \${archive.result}")
+                    Text("Jumlah setengah-langkah: \${archive.moveCount}")
+                    Text("FEN akhir:", fontWeight = FontWeight.Bold)
+                    Text(archive.finalFen, style = MaterialTheme.typography.bodySmall)
+                    Text("PGN:", fontWeight = FontWeight.Bold)
+                    Text(archive.pgn, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingPgn = archive.pgn
+                    selectedArchive = null
+                    exportLauncher.launch("ChessMaster-\${archive.playedAt}.pgn")
+                }) { Text("Ekspor PGN") }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedArchive = null }) { Text("Tutup") }
+            }
+        )
+    }
+}
+
 @Composable
 private fun SimpleInfoScreen(title: String, subtitle: String, detail: String) {
     Column(
