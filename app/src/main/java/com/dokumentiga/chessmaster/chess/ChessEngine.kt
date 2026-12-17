@@ -103,7 +103,7 @@ object ChessEngine {
     fun legalMoves(position: Position): List<Move> {
         val movingSide = position.sideToMove
         return pseudoLegalMoves(position).filter { move ->
-            val next = applyUnchecked(position, move)
+            val next = applyGeneratedMove(position, move)
             !isInCheck(next, movingSide)
         }
     }
@@ -116,7 +116,7 @@ object ChessEngine {
         val accepted = legal.firstOrNull {
             it.from == move.from && it.to == move.to && it.promotion == move.promotion
         } ?: throw IllegalArgumentException("Langkah tidak legal: $move")
-        return applyUnchecked(position, accepted)
+        return applyGeneratedMove(position, accepted)
     }
 
     fun isInCheck(position: Position, side: Side = position.sideToMove): Boolean {
@@ -196,7 +196,7 @@ object ChessEngine {
     fun perft(position: Position, depth: Int): Long {
         require(depth >= 0)
         if (depth == 0) return 1L
-        return legalMoves(position).sumOf { perft(applyUnchecked(position, it), depth - 1) }
+        return legalMoves(position).sumOf { perft(applyGeneratedMove(position, it), depth - 1) }
     }
 
     private fun pseudoLegalMoves(position: Position): List<Move> {
@@ -300,7 +300,7 @@ object ChessEngine {
         }
     }
 
-    private fun applyUnchecked(position: Position, move: Move): Position {
+    internal fun applyGeneratedMove(position: Position, move: Move): Position {
         val board = position.board.toMutableList()
         val moving = board[move.from.index] ?: error("Tidak ada bidak pada ${move.from}")
         val captured = board[move.to.index]
