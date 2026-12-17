@@ -1106,7 +1106,9 @@ private fun HistoryScreen() {
                                         OutlinedButton(onClick = {
                                             pendingPgn = archive.pgn
                                             exportLauncher.launch("ChessMaster-${archive.playedAt}.pgn")
-                                        }) { Text("Ekspor") }
+                                        }) { Text("Ekspor PGN") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(onClick = {
                                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
@@ -1114,10 +1116,10 @@ private fun HistoryScreen() {
                                                 putExtra(Intent.EXTRA_TEXT, archive.pgn)
                                             }
                                             context.startActivity(Intent.createChooser(shareIntent, "Bagikan PGN"))
-                                        }) { Text("Bagikan") }
-                                    }
-                                    TextButton(onClick = { deleteTarget = archive }) {
-                                        Text("Hapus pertandingan", color = MaterialTheme.colorScheme.error)
+                                        }) { Text("Bagikan PGN") }
+                                        TextButton(onClick = { deleteTarget = archive }) {
+                                            Text("Hapus pertandingan", color = MaterialTheme.colorScheme.error)
+                                        }
                                     }
                                 }
                             }
