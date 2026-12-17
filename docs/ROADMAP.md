@@ -96,7 +96,7 @@ Kriteria selesai:
 **Status: Implementasi awal sesi lokal dan jam catur tersedia; verifikasi build dan QA masih tertunda**
 
 Pekerjaan:
-- Jam catur offline dengan preset 3, 5, 10, dan 15 menit; sisa waktu disimpan dan jam dijeda saat layar permainan ditinggalkan.
+- Jam catur offline dengan preset 3, 5, 10, dan 15 menit; sisa waktu disimpan dan jam dijeda saat layar ditinggalkan atau aplikasi masuk background.
 - Riwayat lokal.
 - Simpan/lanjutkan permainan (satu sesi aktif terakhir, FEN + riwayat undo + level AI).
 - Ekspor PGN.
