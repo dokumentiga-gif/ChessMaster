@@ -23,6 +23,7 @@ import com.dokumentiga.chessmaster.chess.AiDifficulty
 import com.dokumentiga.chessmaster.chess.Fen
 import com.dokumentiga.chessmaster.chess.GameArchive
 import com.dokumentiga.chessmaster.chess.GameArchiveStore
+import com.dokumentiga.chessmaster.chess.GameReplay
 import com.dokumentiga.chessmaster.chess.PgnExporter
 import com.dokumentiga.chessmaster.chess.PgnMetadata
 import androidx.compose.runtime.mutableStateListOf
