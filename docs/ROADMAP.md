@@ -312,3 +312,24 @@ Detail implementasi: [ROOM_ARCHIVE.md](ROOM_ARCHIVE.md).
 - [ ] Jalankan Gradle Sync, tes, dan QA pada perangkat; verifikasi pencarian, filter, berbagi, dan penghapusan.
 
 Dokumentasi: [ARCHIVE_MANAGEMENT.md](ARCHIVE_MANAGEMENT.md).
+
+
+## Tahap 18 — Peningkatan pencarian AI offline
+
+**Status: Implementasi awal tersedia; pengujian, profiling, dan tuning perangkat masih tertunda**
+
+Pekerjaan:
+- [x] Tambahkan Transposition Table dengan batas kapasitas dan penyimpanan bound pencarian.
+- [x] Prioritaskan langkah terbaik dari tabel transposisi.
+- [x] Tambahkan Quiescence Search untuk capture, en passant, promosi, dan seluruh evasi saat skak.
+- [x] Tingkatkan move ordering menggunakan prioritas TT, MVV-LVA sederhana, dan promosi.
+- [x] Tambahkan telemetri node, kedalaman selesai, hit transposisi, dan node quiescence.
+- [x] Tambahkan unit test untuk legalitas langkah dan jalur quiescence.
+- [ ] Jalankan seluruh unit test, Gradle Sync, dan build debug.
+- [ ] Profilkan waktu berpikir, node, CPU, dan memori pada beberapa kelas perangkat Android.
+- [ ] Kalibrasi node limit dan kedalaman untuk tiap level berdasarkan hasil pengukuran.
+- [ ] Tambahkan batas waktu pencarian yang aman untuk perangkat lambat.
+
+Batasan saat ini: tabel menggunakan kunci FEN (belum Zobrist), evaluasi masih sederhana, dan belum ada killer/history heuristic, opening book, atau tablebase.
+
+Dokumentasi: [AI_SEARCH_IMPROVEMENTS.md](AI_SEARCH_IMPROVEMENTS.md).
