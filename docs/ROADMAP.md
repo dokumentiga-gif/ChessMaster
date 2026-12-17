@@ -76,14 +76,14 @@ Kriteria selesai:
 - Rotasi/rekreasi Activity tidak menghilangkan permainan yang sedang berlangsung.
 
 ## Tahap 5 — AI komputer offline
-**Status: Belum dimulai**
+**Status: Implementasi awal tersedia; build, test, dan tuning perangkat masih tertunda**
 
 Pekerjaan:
-- Implementasi minimax dan alpha-beta.
-- Iterative deepening, move ordering, dan evaluasi posisi.
-- Batas waktu pencarian dan pembatalan.
+- Implementasi negamax/minimax dengan alpha-beta pruning.
+- Iterative deepening berbasis kedalaman, move ordering, dan evaluasi material/posisi.
+- Batas node pencarian sebagai pengaman awal; pengukuran batas waktu perangkat masih diperlukan.
 - Lima tingkat kesulitan awal.
-- Indikator komputer berpikir.
+- Indikator komputer berpikir dan pemrosesan di dispatcher background.
 - Pengujian legalitas, performa, dan kualitas relatif level.
 
 Kriteria selesai:
@@ -147,4 +147,4 @@ Kriteria selesai:
 Dokumentasi implementasi mesin aturan: [CHESS_ENGINE.md](CHESS_ENGINE.md).
 
 
-Dokumentasi papan interaktif: [INTERACTIVE_BOARD.md](INTERACTIVE_BOARD.md).
+Dokumentasi papan interaktif: [INTERACTIVE_BOARD.md](INTERACTIVE_BOARD.md).\nDokumentasi AI offline: [OFFLINE_AI.md](OFFLINE_AI.md).
