@@ -68,7 +68,7 @@ object PgnImporter {
         val piece = position[move.from] ?: error("Bidak asal tidak ditemukan")
         val capture = position[move.to] != null || move.isEnPassant
         val alternatives = ChessEngine.legalMoves(position).filter {
-            it != move && it.to == move.to && position[it.from]?.type == piece.type
+            it.from != move.from && it.to == move.to && position[it.from]?.type == piece.type
         }
         val disambiguation = if (alternatives.isEmpty()) "" else {
             val sameFile = alternatives.any { it.from.file == move.from.file }
