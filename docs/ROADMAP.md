@@ -1,0 +1,145 @@
+# ChessMaster — Development Roadmap
+
+Roadmap ini membagi pekerjaan menjadi tahap kecil. Satu tahap dinyatakan selesai setelah keluaran dan kriteria penerimaannya terpenuhi. Urutan dapat disesuaikan bila hasil pengujian menunjukkan kebutuhan.
+
+## Tahap 1 — Konsep dan spesifikasi
+**Status: Selesai (dokumen awal)**
+
+Keluaran:
+- README dan visi produk.
+- Game Design Document.
+- Rancangan arsitektur.
+- Aturan inti dan kriteria penerimaan.
+- Roadmap.
+
+Syarat selesai:
+- Tujuan, ruang lingkup, dan prinsip offline jelas.
+- Fitur rilis awal dibedakan dari fitur lanjutan.
+- Struktur teknis dan strategi pengujian terdokumentasi.
+
+## Tahap 2 — Fondasi proyek Android
+**Status: Belum dimulai**
+
+Pekerjaan:
+- Buat proyek Kotlin Android dengan Jetpack Compose.
+- Tentukan package name, min SDK, compile/target SDK, dan dependency stabil.
+- Atur Material 3, tema terang/gelap, dan navigasi.
+- Buat layar beranda, persiapan permainan, pengaturan, dan placeholder papan.
+- Siapkan unit test dan UI test.
+- Pastikan build debug berhasil.
+
+Keluaran:
+- Proyek Android yang dapat dibuka di Android Studio.
+- APK debug dasar.
+- Struktur package yang disepakati.
+
+Kriteria selesai:
+- Build berhasil dari Gradle.
+- Aplikasi dapat dipasang dan dibuka.
+- Navigasi dasar berfungsi.
+- Mode pesawat tidak menghambat aplikasi.
+
+## Tahap 3 — Mesin aturan catur
+**Status: Belum dimulai**
+
+Pekerjaan:
+- Model bidak, kotak, langkah, dan posisi.
+- Gerak pseudo-legal dan langkah legal.
+- Serangan terhadap raja dan validasi skak.
+- Rokade, en passant, dan promosi.
+- Skakmat, pat, dan kondisi remis.
+- FEN dasar dan notasi langkah bila dibutuhkan.
+- Unit test dan perft.
+
+Kriteria selesai:
+- Tidak ada langkah ilegal yang diterima pada test suite.
+- Semua aturan khusus memiliki test.
+- Hasil perft sesuai referensi tervalidasi untuk posisi pengujian.
+- Make/unmake menghasilkan posisi yang konsisten.
+
+## Tahap 4 — UI papan dan interaksi
+**Status: Belum dimulai**
+
+Pekerjaan:
+- Render papan 8×8 dan bidak.
+- Tap-to-select dan tap-to-move.
+- Sorotan langkah legal dan langkah terakhir.
+- Status giliran, skak, dan hasil.
+- Dialog promosi.
+- Undo/redo dan penyimpanan sesi dasar.
+- Penyesuaian ukuran layar, TalkBack, dan kontras.
+
+Kriteria selesai:
+- Pengguna dapat memainkan satu permainan legal melawan lawan dummy.
+- UI selalu sesuai dengan domain state.
+- Interaksi tidak mengubah posisi saat langkah ilegal dipilih.
+- Rotasi/rekreasi Activity tidak menghilangkan permainan yang sedang berlangsung.
+
+## Tahap 5 — AI komputer offline
+**Status: Belum dimulai**
+
+Pekerjaan:
+- Implementasi minimax dan alpha-beta.
+- Iterative deepening, move ordering, dan evaluasi posisi.
+- Batas waktu pencarian dan pembatalan.
+- Lima tingkat kesulitan awal.
+- Indikator komputer berpikir.
+- Pengujian legalitas, performa, dan kualitas relatif level.
+
+Kriteria selesai:
+- AI selalu mengembalikan langkah legal atau status tidak ada langkah.
+- AI tidak membekukan UI.
+- Level rendah berjalan di perangkat kelas bawah.
+- Batas waktu dihormati secara konsisten.
+
+## Tahap 6 — Fitur pendukung
+**Status: Belum dimulai**
+
+Pekerjaan:
+- Jam catur dan preset.
+- Riwayat lokal.
+- Simpan/lanjutkan permainan.
+- Ekspor PGN.
+- Petunjuk langkah.
+- Tema, suara, set bidak, orientasi, dan bahasa.
+- Penghapusan riwayat.
+
+Kriteria selesai:
+- Data tetap ada setelah aplikasi ditutup dan dibuka kembali.
+- Jam tidak salah menghitung ketika aplikasi masuk background.
+- Pengaturan diterapkan dan tersimpan.
+- Ekspor PGN dapat dibuka oleh pembaca PGN yang kompatibel.
+
+## Tahap 7 — QA, optimasi, dan rilis
+**Status: Belum dimulai**
+
+Pekerjaan:
+- Regression test penuh.
+- Uji pada beberapa resolusi dan versi Android.
+- Profil CPU, memori, baterai, dan waktu AI.
+- Perbaikan aksesibilitas.
+- Ikon, splash screen, deskripsi aplikasi, dan kebijakan privasi bila diperlukan.
+- Build release, signing, dan AAB.
+- Dokumentasi instalasi.
+
+Kriteria selesai:
+- Tidak ada bug blocker atau data permainan hilang pada skenario uji.
+- Build release berhasil.
+- Aplikasi berfungsi tanpa internet untuk seluruh fitur inti.
+- Catatan rilis dan batasan diketahui.
+
+## Cara kerja setiap tahap
+
+1. Sepakati lingkup tahap yang sedang dikerjakan.
+2. Periksa struktur dan perubahan yang sudah ada di repository.
+3. Implementasikan hanya lingkup yang disepakati.
+4. Jalankan atau siapkan pengujian yang relevan.
+5. Tinjau hasil dan dokumentasikan keputusan.
+6. Commit perubahan dengan pesan yang jelas.
+7. Minta persetujuan sebelum melanjutkan tahap berikutnya bila ada keputusan produk yang berdampak.
+
+## Prioritas rilis pertama
+
+**Wajib:** beranda, permainan standar melawan komputer, aturan lengkap, beberapa level AI, penyimpanan sesi lokal, dan fungsi offline.
+
+**Bisa menyusul:** jam catur, ekspor PGN, tema bidak tambahan, petunjuk lanjutan, impor PGN, dan analisis pascapermainan.
