@@ -287,3 +287,15 @@ Dokumentasi pengaturan permainan: [SETTINGS.md](SETTINGS.md).
 
 Dokumentasi penyempurnaan papan: [BOARD_POLISH.md](BOARD_POLISH.md).
 Dokumentasi impor PGN: [PGN_IMPORT.md](PGN_IMPORT.md).
+
+
+## Tahap 16 — Database arsip Room
+
+- [x] Tambahkan Room database dan DAO untuk arsip pertandingan.
+- [x] Simpan PGN, FEN awal/akhir, hasil, metadata, dan urutan langkah UCI secara terstruktur.
+- [x] Migrasikan arsip JSON lama satu kali dalam transaksi Room; pertahankan JSON lama sebagai cadangan.
+- [x] Pindahkan operasi baca/tulis arsip pertandingan dan impor PGN ke repository Room.
+- [x] Tingkatkan kapasitas arsip menjadi 5.000 pertandingan terbaru.
+- [ ] Jalankan Gradle Sync, KSP code generation, unit/instrumentation tests, dan uji migrasi pada perangkat Android.
+
+Detail implementasi: [ROOM_ARCHIVE.md](ROOM_ARCHIVE.md).
