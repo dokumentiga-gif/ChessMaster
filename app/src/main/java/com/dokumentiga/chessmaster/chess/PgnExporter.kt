@@ -78,7 +78,7 @@ object PgnExporter {
             PieceType.KNIGHT -> "N"
             PieceType.PAWN -> if (capture) ('a'.code + move.from.file).toChar().toString() else ""
         }
-        val promotion = move.promotion?.let { "=\${when (it) {
+        val promotion = move.promotion?.let { "=${when (it) {
             PieceType.QUEEN -> "Q"
             PieceType.ROOK -> "R"
             PieceType.BISHOP -> "B"
