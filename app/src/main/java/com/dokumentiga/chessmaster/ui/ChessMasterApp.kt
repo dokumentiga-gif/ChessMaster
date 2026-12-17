@@ -322,7 +322,7 @@ private fun PlayScreen() {
     }
 
     val historySnapshot = history.map { com.dokumentiga.chessmaster.chess.Fen.write(it) }
-    LaunchedEffect(position, historySnapshot, difficulty, sessionRestored) {
+    LaunchedEffect(position, historySnapshot, difficulty, clockPreset, whiteTimeMs, blackTimeMs, clockStarted, clockExpired, sessionRestored) {
         if (sessionRestored) {
             preferences.edit()
                 .putString("position_fen", com.dokumentiga.chessmaster.chess.Fen.write(position))
@@ -367,7 +367,7 @@ private fun PlayScreen() {
             isThinking = true
             val snapshot = position
             val result = withContext(Dispatchers.Default) { ChessAi.chooseMove(snapshot, difficulty) }
-            if (position == snapshot && result.move != null) {
+            if (position == snapshot && !clockExpired && result.move != null) {
                 history.add(position)
                 position = ChessEngine.play(position, result.move)
             }
@@ -432,7 +432,7 @@ private fun PlayScreen() {
                 Text("Lawan komputer • Offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                if (isThinking) "Komputer berpikir…" else statusText,
+                if (clockExpired) statusText else if (isThinking) "Komputer berpikir…" else statusText,
                 color = if (status == GameStatus.CHECK || status == GameStatus.CHECKMATE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.labelLarge
