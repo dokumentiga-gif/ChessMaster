@@ -70,6 +70,12 @@ interface GameArchiveDao {
 
     @Query("DELETE FROM game_archives WHERE id IN (SELECT id FROM game_archives ORDER BY playedAt DESC LIMIT -1 OFFSET :keepCount)")
     suspend fun keepNewest(keepCount: Int)
+
+    @Query("DELETE FROM game_archives WHERE id = :archiveId")
+    suspend fun deleteById(archiveId: String)
+
+    @Query("DELETE FROM game_archives")
+    suspend fun deleteAll()
 }
 
 @Database(entities = [GameArchiveEntity::class], version = 1, exportSchema = false)
@@ -121,5 +127,15 @@ object GameArchiveRepository {
             database.gameArchiveDao().insert(GameArchiveEntity.fromArchive(archive))
             database.gameArchiveDao().keepNewest(MAX_ARCHIVES)
         }
+    }
+
+    suspend fun delete(context: Context, archiveId: String) {
+        ensureLegacyImported(context)
+        GameArchiveDatabase.get(context).gameArchiveDao().deleteById(archiveId)
+    }
+
+    suspend fun deleteAll(context: Context) {
+        ensureLegacyImported(context)
+        GameArchiveDatabase.get(context).gameArchiveDao().deleteAll()
     }
 }
