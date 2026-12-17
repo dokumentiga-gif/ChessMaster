@@ -81,3 +81,7 @@ Perubahan implementasi harus mengikuti dokumen desain. Setiap tahap sebaiknya se
 
 ---
 Dibuat sebagai fondasi pengembangan ChessMaster.
+
+## Penyimpanan arsip (Room)
+
+Arsip pertandingan kini menggunakan database Room lokal dengan kapasitas hingga 5.000 pertandingan terbaru. Saat aplikasi pertama kali membuka atau menyimpan arsip setelah pembaruan, data JSON lama di SharedPreferences diimpor satu kali ke Room. Salinan JSON lama dipertahankan sebagai cadangan. Sesi aktif dan preferensi tetap tersimpan di SharedPreferences. Lihat [panduan database Room](docs/ROOM_ARCHIVE.md).
