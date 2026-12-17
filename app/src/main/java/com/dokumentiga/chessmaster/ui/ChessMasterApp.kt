@@ -1,8 +1,11 @@
 package com.dokumentiga.chessmaster.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -17,6 +20,11 @@ import com.dokumentiga.chessmaster.chess.GameStatus
 import com.dokumentiga.chessmaster.chess.ChessEngine
 import com.dokumentiga.chessmaster.chess.ChessAi
 import com.dokumentiga.chessmaster.chess.AiDifficulty
+import com.dokumentiga.chessmaster.chess.Fen
+import com.dokumentiga.chessmaster.chess.GameArchive
+import com.dokumentiga.chessmaster.chess.GameArchiveStore
+import com.dokumentiga.chessmaster.chess.PgnExporter
+import com.dokumentiga.chessmaster.chess.PgnMetadata
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.material3.TextButton
@@ -35,6 +43,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +67,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -72,6 +83,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -154,11 +168,7 @@ fun ChessMasterApp() {
                     subtitle = "Tempat belajar strategi dan memahami gerakan setiap bidak.",
                     detail = "Materi latihan dan petunjuk langkah akan dibuat pada tahap fitur permainan."
                 )
-                AppDestination.HISTORY -> SimpleInfoScreen(
-                    title = "Riwayat Permainan",
-                    subtitle = "Sesi pertandingan terakhir disimpan otomatis di perangkat.",
-                    detail = "Daftar arsip beberapa pertandingan dan ekspor PGN akan ditambahkan pada tahap berikutnya."
-                )
+                AppDestination.HISTORY -> HistoryScreen()
                 AppDestination.SETTINGS -> SimpleInfoScreen(
                     title = "Pengaturan",
                     subtitle = "Atur pengalaman bermain ChessMaster.",
@@ -245,7 +255,6 @@ Tanpa internet.", style = MaterialTheme.typography.headlineSmall, fontWeight = F
 }
 
 @Composable
-@Composable
 private fun ClockDisplay(label: String, remainingMs: Long, active: Boolean) {
     Card(
         colors = CardDefaults.cardColors(
@@ -303,6 +312,9 @@ private fun PlayScreen() {
     var blackTimeMs by rememberSaveable { mutableStateOf(ClockPreset.FIVE.durationMs) }
     var clockStarted by rememberSaveable { mutableStateOf(false) }
     var clockExpired by rememberSaveable { mutableStateOf(false) }
+    val playedMoves = remember { mutableStateListOf<String>() }
+    var initialFen by remember { mutableStateOf(Fen.write(Position.initial())) }
+    var gameId by rememberSaveable { mutableStateOf(System.currentTimeMillis().toString()) }
     var isAppForeground by remember { mutableStateOf(true) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -321,6 +333,9 @@ private fun PlayScreen() {
 
     LaunchedEffect(Unit) {
         val savedFen = preferences.getString("position_fen", null)
+        initialFen = preferences.getString("initial_fen", Fen.write(Position.initial())) ?: Fen.write(Position.initial())
+        gameId = preferences.getString("game_id", gameId) ?: gameId
+        preferences.getString("moves_uci", "").orEmpty().split(",").filter { it.isNotBlank() }.forEach { playedMoves.add(it) }
         if (savedFen != null) {
             runCatching { com.dokumentiga.chessmaster.chess.Fen.parse(savedFen) }.onSuccess { position = it }
             preferences.getString("history_fen", "").orEmpty().split("\n").filter { it.isNotBlank() }.forEach { fen ->
@@ -340,11 +355,15 @@ private fun PlayScreen() {
         sessionRestored = true
     }
 
-    val historySnapshot = history.map { com.dokumentiga.chessmaster.chess.Fen.write(it) }
-    LaunchedEffect(position, historySnapshot, difficulty, clockPreset, whiteTimeMs, blackTimeMs, clockStarted, clockExpired, sessionRestored) {
+    val historySnapshot = history.map { Fen.write(it) }
+    val movesSnapshot = playedMoves.toList()
+    LaunchedEffect(position, historySnapshot, movesSnapshot, initialFen, gameId, difficulty, clockPreset, whiteTimeMs, blackTimeMs, clockStarted, clockExpired, sessionRestored) {
         if (sessionRestored) {
             preferences.edit()
-                .putString("position_fen", com.dokumentiga.chessmaster.chess.Fen.write(position))
+                .putString("position_fen", Fen.write(position))
+                .putString("initial_fen", initialFen)
+                .putString("moves_uci", movesSnapshot.joinToString(","))
+                .putString("game_id", gameId)
                 .putString("history_fen", historySnapshot.joinToString("\n"))
                 .putString("difficulty", difficulty.name)
                 .putString("clock_preset", clockPreset.name)
@@ -388,9 +407,58 @@ private fun PlayScreen() {
             val result = withContext(Dispatchers.Default) { ChessAi.chooseMove(snapshot, difficulty) }
             if (position == snapshot && !clockExpired && result.move != null) {
                 history.add(position)
+                playedMoves.add(result.move.toString())
                 position = ChessEngine.play(position, result.move)
             }
             isThinking = false
+        }
+    }
+
+    LaunchedEffect(position, clockExpired, sessionRestored, movesSnapshot, gameId) {
+        if (sessionRestored && movesSnapshot.isNotEmpty()) {
+            val finalStatus = ChessEngine.status(position)
+            val finished = clockExpired || finalStatus !in listOf(GameStatus.PLAYING, GameStatus.CHECK)
+            val alreadyArchived = preferences.getString("archived_game_id", null) == gameId
+            if (finished && !alreadyArchived) {
+                val result = when {
+                    clockExpired -> if (position.sideToMove == Side.WHITE) "0-1" else "1-0"
+                    finalStatus == GameStatus.CHECKMATE -> if (position.sideToMove == Side.WHITE) "0-1" else "1-0"
+                    else -> "1/2-1/2"
+                }
+                val termination = when {
+                    clockExpired -> "time forfeit"
+                    finalStatus == GameStatus.CHECKMATE -> "checkmate"
+                    finalStatus == GameStatus.STALEMATE -> "stalemate"
+                    finalStatus == GameStatus.DRAW_FIFTY_MOVE -> "draw by 50-move rule"
+                    else -> "draw by insufficient material"
+                }
+                val playedAt = System.currentTimeMillis()
+                val date = SimpleDateFormat("yyyy.MM.dd", Locale.US).format(Date(playedAt))
+                val pgn = runCatching {
+                    PgnExporter.export(
+                        Fen.parse(initialFen),
+                        movesSnapshot,
+                        PgnMetadata(date = date, result = result, termination = termination)
+                    )
+                }.getOrElse { "" }
+                if (pgn.isNotBlank()) {
+                    GameArchiveStore.add(
+                        preferences,
+                        GameArchive(
+                            id = gameId,
+                            playedAt = playedAt,
+                            result = result,
+                            termination = termination,
+                            moveCount = movesSnapshot.size,
+                            pgn = pgn,
+                            finalFen = Fen.write(position),
+                            difficulty = difficulty.label,
+                            clockMinutes = clockPreset.minutes
+                        )
+                    )
+                    preferences.edit().putString("archived_game_id", gameId).apply()
+                }
+            }
         }
     }
 
@@ -398,6 +466,7 @@ private fun PlayScreen() {
         if (clockExpired) return
         if (!clockStarted) clockStarted = true
         history.add(position)
+        playedMoves.add(move.toString())
         position = ChessEngine.play(position, move)
         selectedIndex = null
         promotionChoices = emptyList()
@@ -406,6 +475,9 @@ private fun PlayScreen() {
     fun resetGame() {
         position = Position.initial()
         history.clear()
+        playedMoves.clear()
+        initialFen = Fen.write(Position.initial())
+        gameId = System.currentTimeMillis().toString()
         selectedIndex = null
         promotionChoices = emptyList()
         clockStarted = false
@@ -632,8 +704,12 @@ private fun PlayScreen() {
             OutlinedButton(
                 onClick = {
                     if (history.isNotEmpty()) {
-                        if (history.size >= 2) history.removeAt(history.lastIndex)
+                        if (history.size >= 2) {
+                            history.removeAt(history.lastIndex)
+                            if (playedMoves.isNotEmpty()) playedMoves.removeAt(playedMoves.lastIndex)
+                        }
                         position = history.removeAt(history.lastIndex)
+                        if (playedMoves.isNotEmpty()) playedMoves.removeAt(playedMoves.lastIndex)
                         selectedIndex = null
                         promotionChoices = emptyList()
                     }
