@@ -941,6 +941,7 @@ private fun HistoryScreen() {
                     runCatching {
                         val pgnText = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                             ?: error("File tidak dapat dibaca.")
+                        require(pgnText.length <= 5 * 1024 * 1024) { "Ukuran PGN melebihi batas 5 MB." }
                         val parsed = withContext(Dispatchers.Default) { com.dokumentiga.chessmaster.chess.PgnImporter.import(pgnText) }
                         val dateText = parsed.tags["Date"].orEmpty()
                         val playedAt = runCatching { SimpleDateFormat("yyyy.MM.dd", Locale.US).parse(dateText)?.time }.getOrNull()
