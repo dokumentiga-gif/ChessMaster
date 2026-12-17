@@ -817,7 +817,7 @@ private fun HistoryScreen() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                "${archive.moveCount} setengah-langkah • AI ${archive.difficulty} • ${archive.clockMinutes} menit",
+                                "${archive.moveCount} langkah bidak • AI ${archive.difficulty} • ${archive.clockMinutes} menit",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(archive.termination, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
