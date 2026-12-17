@@ -159,6 +159,24 @@ Kriteria selesai:
 
 Dokumentasi: [TRAINING_MODE.md](TRAINING_MODE.md).
 
+## Tahap 6E — Pengaturan permainan
+**Status: Implementasi awal tersedia; build dan QA masih tertunda**
+
+Pekerjaan:
+- Tema terang dan gelap yang dapat dipilih pengguna.
+- Tiga palet warna papan: biru klasik, hijau, dan kayu.
+- Orientasi papan putih di bawah atau hitam di bawah.
+- Preferensi tingkat kesulitan komputer untuk permainan.
+- Penyimpanan preferensi lokal menggunakan SharedPreferences.
+
+Kriteria selesai:
+- Pilihan pengaturan tersimpan setelah aplikasi ditutup.
+- Tema langsung diterapkan ke seluruh layar.
+- Palet dan orientasi diterapkan pada papan permainan dan latihan.
+- Preferensi tidak membutuhkan jaringan.
+
+Dokumentasi: [SETTINGS.md](SETTINGS.md).
+
 ## Tahap 7 — QA, optimasi, dan rilis
 **Status: Belum dimulai**
 
@@ -206,3 +224,5 @@ Dokumentasi replay pertandingan: [GAME_REPLAY.md](GAME_REPLAY.md).
 Dokumentasi analisis pertandingan: [GAME_ANALYSIS.md](GAME_ANALYSIS.md).
 
 Dokumentasi mode latihan offline: [TRAINING_MODE.md](TRAINING_MODE.md).
+
+Dokumentasi pengaturan permainan: [SETTINGS.md](SETTINGS.md).
