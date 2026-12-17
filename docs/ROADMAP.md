@@ -58,7 +58,7 @@ Kriteria selesai:
 - Make/unmake menghasilkan posisi yang konsisten.
 
 ## Tahap 4 — UI papan dan interaksi
-**Status: Belum dimulai**
+**Status: Implementasi awal tersedia; build dan QA perangkat masih tertunda**
 
 Pekerjaan:
 - Render papan 8×8 dan bidak.
@@ -145,3 +145,6 @@ Kriteria selesai:
 **Bisa menyusul:** jam catur, ekspor PGN, tema bidak tambahan, petunjuk lanjutan, impor PGN, dan analisis pascapermainan.
 
 Dokumentasi implementasi mesin aturan: [CHESS_ENGINE.md](CHESS_ENGINE.md).
+
+
+Dokumentasi papan interaktif: [INTERACTIVE_BOARD.md](INTERACTIVE_BOARD.md).
