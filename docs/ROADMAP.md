@@ -93,13 +93,13 @@ Kriteria selesai:
 - Batas waktu dihormati secara konsisten.
 
 ## Tahap 6 — Fitur pendukung
-**Status: Implementasi awal sesi lokal dan jam catur tersedia; verifikasi build dan QA masih tertunda**
+**Status: Implementasi awal sesi lokal, jam catur, arsip pertandingan, dan ekspor PGN tersedia; verifikasi build dan QA masih tertunda**
 
 Pekerjaan:
 - Jam catur offline dengan preset 3, 5, 10, dan 15 menit; sisa waktu disimpan dan jam dijeda saat layar ditinggalkan atau aplikasi masuk background.
-- Riwayat lokal.
+- Arsip lokal hingga 100 pertandingan selesai, termasuk hasil, FEN akhir, level AI, dan PGN.
 - Simpan/lanjutkan permainan (satu sesi aktif terakhir, FEN + riwayat undo + level AI).
-- Ekspor PGN.
+- Ekspor file PGN melalui pemilih dokumen Android dengan notasi SAN.
 - Petunjuk langkah.
 - Tema, suara, set bidak, orientasi, dan bahasa.
 - Penghapusan riwayat.
@@ -151,3 +151,5 @@ Dokumentasi papan interaktif: [INTERACTIVE_BOARD.md](INTERACTIVE_BOARD.md).
 Dokumentasi AI offline: [OFFLINE_AI.md](OFFLINE_AI.md).
 Dokumentasi penyimpanan sesi: [LOCAL_SESSION_STORAGE.md](LOCAL_SESSION_STORAGE.md).
 Dokumentasi jam catur: [OFFLINE_CHESS_CLOCK.md](OFFLINE_CHESS_CLOCK.md).
+Dokumentasi arsip lokal: [LOCAL_GAME_ARCHIVES.md](LOCAL_GAME_ARCHIVES.md).
+Dokumentasi ekspor PGN: [PGN_EXPORT.md](PGN_EXPORT.md).
