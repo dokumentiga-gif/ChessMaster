@@ -56,6 +56,7 @@ Menghadirkan pengalaman bermain catur yang nyaman di ponsel Android: papan yang 
 - [Arsitektur teknis](docs/TECHNICAL_ARCHITECTURE.md)
 - [Roadmap bertahap](docs/ROADMAP.md)
 - [Aturan dan kriteria penerimaan](docs/ACCEPTANCE_CRITERIA.md)
+- [Panduan membuka proyek Android](docs/ANDROID_SETUP.md)
 
 ## Batasan versi awal
 
