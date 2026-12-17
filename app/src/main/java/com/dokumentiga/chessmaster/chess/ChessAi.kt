@@ -245,7 +245,7 @@ object ChessAi {
         private fun tick() {
             nodes++
             if (nodes > nodeLimit) throw SearchLimitReached
-            if (nodes == 1 || nodes and 127 == 0) {
+            if (nodes == 1 || (nodes and 127) == 0) {
                 if (System.nanoTime() >= deadline) throw SearchLimitReached
             }
         }
