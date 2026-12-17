@@ -330,6 +330,27 @@ Pekerjaan:
 - [ ] Kalibrasi node limit dan kedalaman untuk tiap level berdasarkan hasil pengukuran.
 - [ ] Tambahkan batas waktu pencarian yang aman untuk perangkat lambat.
 
-Batasan saat ini: tabel menggunakan kunci FEN (belum Zobrist), evaluasi masih sederhana, dan belum ada killer/history heuristic, opening book, atau tablebase.
+Batasan Tahap 18: tabel menggunakan kunci FEN (belum Zobrist), evaluasi masih sederhana, dan belum ada opening book atau tablebase.
+
+Dokumentasi: [AI_SEARCH_IMPROVEMENTS.md](AI_SEARCH_IMPROVEMENTS.md).
+
+
+## Tahap 19 — Kontrol waktu dan heuristik AI
+
+**Status: Implementasi awal tersedia; benchmark dan QA perangkat masih tertunda**
+
+Pekerjaan:
+- [x] Tambahkan anggaran waktu berpikir per level: 250, 500, 900, 1.500, dan 2.500 ms.
+- [x] Periksa deadline secara berkala dan tetap pertahankan hasil iterasi terakhir yang selesai.
+- [x] Laporkan durasi pencarian dan status timeout melalui AiResult.
+- [x] Tambahkan Killer Moves untuk langkah tenang yang memicu cutoff.
+- [x] Tambahkan History Heuristic untuk meningkatkan urutan langkah tenang.
+- [x] Pertahankan batas node sebagai pengaman tambahan.
+- [x] Tambahkan unit test untuk konfigurasi anggaran waktu dan telemetri.
+- [ ] Jalankan JUnit, Gradle Sync, dan build debug.
+- [ ] Benchmark tiap level pada perangkat Android kelas bawah, menengah, dan atas.
+- [ ] Kalibrasi anggaran waktu berdasarkan hasil benchmark dan pastikan UI tetap responsif.
+
+Batasan: pemeriksaan waktu dilakukan setiap 128 node sehingga durasi nyata dapat sedikit melewati anggaran; hasil bergantung pada performa perangkat.
 
 Dokumentasi: [AI_SEARCH_IMPROVEMENTS.md](AI_SEARCH_IMPROVEMENTS.md).
