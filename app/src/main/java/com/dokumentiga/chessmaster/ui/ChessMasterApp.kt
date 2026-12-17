@@ -102,6 +102,8 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 private enum class BoardPalette(val label: String, val light: Color, val dark: Color) {
     CLASSIC("Biru klasik", Color(0xFFF4F8FF), Color(0xFF6B91C8)),
@@ -926,6 +928,50 @@ private fun HistoryScreen() {
     var replayArchive by remember { mutableStateOf<GameArchive?>(null) }
     var analysisArchive by remember { mutableStateOf<GameArchive?>(null) }
     var pendingPgn by remember { mutableStateOf<String?>(null) }
+    var importMessage by remember { mutableStateOf<String?>(null) }
+    var importing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                importing = true
+                val outcome = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val pgnText = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                            ?: error("File tidak dapat dibaca.")
+                        val parsed = withContext(Dispatchers.Default) { com.dokumentiga.chessmaster.chess.PgnImporter.import(pgnText) }
+                        val dateText = parsed.tags["Date"].orEmpty()
+                        val playedAt = runCatching { SimpleDateFormat("yyyy.MM.dd", Locale.US).parse(dateText)?.time }.getOrNull()
+                            ?: System.currentTimeMillis()
+                        val archive = GameArchive(
+                            id = UUID.randomUUID().toString(),
+                            playedAt = playedAt,
+                            result = parsed.result,
+                            termination = parsed.tags["Termination"] ?: "Diimpor dari file PGN",
+                            moveCount = parsed.movesUci.size,
+                            pgn = pgnText,
+                            finalFen = Fen.write(parsed.finalPosition),
+                            difficulty = "PGN",
+                            initialFen = Fen.write(parsed.initialPosition),
+                            movesUci = parsed.movesUci,
+                            clockMinutes = 0
+                        )
+                        GameArchiveStore.add(preferences, archive)
+                        archive
+                    }
+                }
+                outcome.onSuccess { archive ->
+                    archives = GameArchiveStore.load(preferences)
+                    importMessage = "PGN berhasil diimpor: " + archive.movesUci.size + " setengah-langkah."
+                }.onFailure { error ->
+                    importMessage = "Impor gagal: " + (error.message ?: "Format PGN tidak valid.")
+                }
+                importing = false
+            }
+        }
+    }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/x-chess-pgn")
     ) { uri ->
@@ -959,8 +1005,9 @@ private fun HistoryScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Riwayat Pertandingan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Button(onClick = { importLauncher.launch(arrayOf("application/x-chess-pgn", "application/octet-stream", "text/plain")) }, enabled = !importing) { Text(if (importing) "Mengimpor…" else "Impor PGN") }
             Text(
-                "Maksimal 100 pertandingan selesai disimpan secara lokal.",
+                "Maksimal 100 pertandingan disimpan secara lokal. File PGN dapat diimpor tanpa internet.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -997,7 +1044,7 @@ private fun HistoryScreen() {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    "${archive.moveCount} langkah bidak • AI ${archive.difficulty} • ${archive.clockMinutes} menit",
+                                    if (archive.difficulty == "PGN") "${archive.moveCount} setengah-langkah • Impor PGN" else "${archive.moveCount} langkah bidak • AI ${archive.difficulty} • ${archive.clockMinutes} menit",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Text(archive.termination, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1021,6 +1068,15 @@ private fun HistoryScreen() {
                 }
             }
         }
+    }
+
+    importMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { importMessage = null },
+            title = { Text("Impor PGN") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { importMessage = null }) { Text("Tutup") } }
+        )
     }
 
     selectedArchive?.let { archive ->
