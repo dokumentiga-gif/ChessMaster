@@ -13,7 +13,7 @@ ChessMaster menyediakan empat preset jam: 3, 5, 10, dan 15 menit per pemain.
 
 ## Penyimpanan dan batasan
 
-Preset, sisa waktu kedua pihak, status mulai, dan status waktu habis disimpan pada SharedPreferences bersama sesi aktif. Jam berjalan selama layar permainan aktif; ketika pengguna meninggalkan layar permainan, penghitung berhenti dan sisa waktu terakhir disimpan. Ini merupakan perilaku jeda praktis, bukan jam turnamen yang terus berjalan di latar belakang.
+Preset, sisa waktu kedua pihak, status mulai, dan status waktu habis disimpan pada SharedPreferences bersama sesi aktif. Jam berjalan hanya saat layar permainan aktif dan aplikasi berada di foreground. Ketika pengguna berpindah layar atau aplikasi masuk background, penghitung berhenti; sisa waktu terakhir tetap tersimpan dan dilanjutkan saat kembali. Ini merupakan perilaku jeda praktis, bukan jam turnamen yang terus berjalan di latar belakang.
 
 Seluruh perhitungan dilakukan lokal menggunakan waktu monotonic Android (elapsedRealtime). Tidak ada koneksi jaringan atau layanan server.
 
