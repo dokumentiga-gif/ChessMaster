@@ -140,8 +140,8 @@ fun ChessMasterApp() {
                 )
                 AppDestination.HISTORY -> SimpleInfoScreen(
                     title = "Riwayat Permainan",
-                    subtitle = "Semua pertandinganmu akan tersimpan di perangkat.",
-                    detail = "Penyimpanan lokal dan daftar PGN akan dibuat pada tahap fitur pendukung."
+                    subtitle = "Sesi pertandingan terakhir disimpan otomatis di perangkat.",
+                    detail = "Daftar arsip beberapa pertandingan dan ekspor PGN akan ditambahkan pada tahap berikutnya."
                 )
                 AppDestination.SETTINGS -> SimpleInfoScreen(
                     title = "Pengaturan",
@@ -482,7 +482,7 @@ private fun PlayScreen() {
         }
 
         Text(
-            "Ketuk bidak, lalu ketuk kotak tujuan yang disorot.",
+            "Sesi tersimpan otomatis di perangkat • Ketuk bidak lalu kotak tujuan.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
